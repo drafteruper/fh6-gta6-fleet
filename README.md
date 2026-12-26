@@ -1,6 +1,6 @@
 # FH6 → GTA6 Fleet 50
 
-Build a 50-car garage on Windows using your own local installations. The importer converts the cars, fits them to donor vehicles, generates gallery cards and builds a garage plugin. [See the car list](garage-catalog.tsv).
+Build a 50-car garage on Windows using your own local installations. The importer converts the cars, fits them to donor vehicles, generates gallery cards and builds a garage plugin. [See the car list](#car-list).
 
 **Single-player, offline only.** This is an unofficial experimental mod for LarpCity. It does not include either game, converted models, textures, archives, keys or prebuilt plugins. Use only material you have permission to use. Keep your generated work folder private.
 
@@ -51,6 +51,38 @@ $paths = @(
 ## Use
 
 Start LarpCity normally and load into free roam. Press **backslash (\\)** to open the garage. Use the arrow keys to browse, **Enter** to spawn in a clear area, **F3** to sort, **Q/E** to filter, **Delete** to toggle favorites and **Esc** to close. Manufacturer is the default sort.
+
+## Car list
+
+All 50 cars across 25 manufacturers, ordered by model year within each make.
+
+| Manufacturer | Cars |
+| --- | --- |
+| Acura | 2022 NSX Type S |
+| Aston Martin | 2023 Valkyrie |
+| Audi | 2020 R8<br>2021 RS 6 Avant |
+| Bentley | 2025 Continental GT |
+| BMW | 2008 M3 E92<br>2015 i8<br>2021 M4 G82 |
+| Chevrolet | 2019 Corvette ZR1<br>2020 Corvette C8<br>2024 Camaro ZL1 |
+| Dodge | 2016 Viper ACR |
+| Ferrari | 1987 F40<br>2002 Enzo<br>2019 488 Pista<br>2022 296 GTB<br>2025 F80 |
+| Ford | 2020 Mustang GT500<br>2024 Mustang GT |
+| Honda | 2018 Civic Type R |
+| Koenigsegg | 2017 Agera RS<br>2020 Jesko |
+| Lamborghini | 1988 Countach<br>2011 Sesto Elemento<br>2019 Aventador SVJ<br>2020 Huracan EVO<br>2024 Revuelto |
+| Lexus | 2010 LFA |
+| Lotus | 1999 Elise |
+| Maserati | 2004 MC12<br>2022 MC20 |
+| Mazda | 1992 RX-7 |
+| McLaren | 2013 P1<br>2021 765LT |
+| Mercedes-AMG | 2015 GT<br>2021 AMG One |
+| Nissan | 1992 Skyline GT-R<br>2000 Skyline GT-R R34<br>2002 Silvia Spec-R S15<br>2017 GT-R R35<br>2019 GT-R Nismo |
+| Pagani | 2010 Zonda R |
+| Porsche | 2019 911 Carrera S |
+| Rimac | 2021 Nevera |
+| Subaru | 2015 WRX STI |
+| Toyota | 1995 Supra Mk IV #34<br>1998 Supra RZ Mk IV<br>2020 GR Supra<br>2022 GR86 |
+| Volkswagen | 2019 Golf R |
 
 ## Troubleshooting and removal
 
