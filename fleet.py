@@ -42,6 +42,8 @@ def main():
     check(not any(w.is_relative_to(x) for x in [root,cars,game,larp]),'Use a separate work folder.')
     mods=larp/'mods'
     tools=Path(os.environ['LOCALAPPDATA'])/'Programs/Vice City Studio/tools'
+    portable=os.environ.get('FLEET_TOOLS')
+    if portable: tools=Path(portable)
     for f in [game/'data.rpf',game/'levels.rpf',tools/'gta6ts-core.exe',tools/'vicerpf_mods.dll']:
         check(f.is_file(),f'Missing {f}')
     check(mods.is_dir(),'Expected a working LarpCity mods directory.')
@@ -52,6 +54,10 @@ def main():
     menu=w/'menu'
     tool=vcs/'third_party/vicerpf/target/release/vicerpf.exe'
     asi=w/'compiled/Release/VImenu.asi'
+    if portable:
+        tool=tools/'vicerpf.exe'
+        asi=tools/'VImenu.asi'
+        check(tool.is_file() and asi.is_file(),'Incomplete release tools')
     build=w/'fleet'
     os.environ.update(FH6_CARS=str(cars),GTA_GAME=str(game),LARP_ROOT=str(larp),FLEET_VICERPF=str(tool),
                       OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',MKL_NUM_THREADS='1')
@@ -65,12 +71,13 @@ def main():
     cap=w/'vehiclecapacity'
     if args.action=='build':
         check(not build.exists(),'Use a fresh work folder for a new build.')
-        dependency(menu,'PEVsufferer/VImenu','4f437aac41410edbe94366ac04524a43cccafa45','garage.patch')
-        run('cmake','-S',menu,'-B',w/'compiled','-G','Visual Studio 17 2022','-A','x64')
-        run('cmake','--build',w/'compiled','--config','Release','--target','VImenu')
-        check(asi.is_file(),'Garage compilation failed')
-        dependency(vcs,'DVS-code/Vice-City-Studio','4547f6f9949770db4bb69e2ff402519cf293ab48','addon.patch')
-        run('cargo','build','--release','--locked','--bin','vicerpf','--manifest-path',vcs/'third_party/vicerpf/Cargo.toml')
+        if not portable:
+            dependency(menu,'PEVsufferer/VImenu','4f437aac41410edbe94366ac04524a43cccafa45','garage.patch')
+            run('cmake','-S',menu,'-B',w/'compiled','-G','Visual Studio 17 2022','-A','x64')
+            run('cmake','--build',w/'compiled','--config','Release','--target','VImenu')
+            check(asi.is_file(),'Garage compilation failed')
+            dependency(vcs,'DVS-code/Vice-City-Studio','4547f6f9949770db4bb69e2ff402519cf293ab48','addon.patch')
+            run('cargo','build','--release','--locked','--bin','vicerpf','--manifest-path',vcs/'third_party/vicerpf/Cargo.toml')
         capacity(game,tool,cap)
         run(sys.executable,'-B','native_import/rebuild_fleet.py',build)
         run(sys.executable,'-B','gallery.py',build,w/'garage-cards.rgba')
@@ -82,6 +89,7 @@ def main():
     if args.action=='build':
         print('Verified build. Run install to deploy.')
         return
+    check('larp.exe' not in subprocess.check_output(['tasklist','/fo','csv'],text=True,errors='replace').lower(),'Close LarpCity before deployment')
     capacity(game,tool,cap)
     run(tool,'mod','check',game,build/'cars20')
     ui=Path(os.environ['LOCALAPPDATA'])/'ViceSuite/VImenu'

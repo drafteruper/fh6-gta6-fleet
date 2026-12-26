@@ -18,6 +18,7 @@ GAME = Path(os.environ["GTA_GAME"])
 LARP = Path(os.environ["LARP_ROOT"])
 MODS = LARP / "mods"                                        # Larp's mods\ loader folder
 TOOLS = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Vice City Studio" / "tools"
+if os.environ.get("FLEET_TOOLS"): TOOLS = Path(os.environ["FLEET_TOOLS"])
 CORE = TOOLS / "gta6ts-core.exe"
 VICERPF = Path(os.environ["FLEET_VICERPF"])
 HERE = Path(__file__).resolve().parent

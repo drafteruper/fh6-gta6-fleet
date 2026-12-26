@@ -1,0 +1,99 @@
+--- a/tests/vimenu_tests.cpp
++++ b/tests/vimenu_tests.cpp
+@@ -1003,4 +1003,5 @@
+ 
+         world.modelValid = world.modelVehicle = true;
++        world.groundZResult = world.pedPos.z;
+         sb.Tick(&host, 0u, {}, { spawn }, 0.016f);
+         CHECK(world.modelRequests == 1 && sb.Snapshot().busy);
+@@ -1017,5 +1018,5 @@
+             sb.Tick(&host, 0u, {}, none, 1.0f);
+         }
+-        CHECK(sb.Snapshot().status == "Vehicle spawn timed out: nosuchcar" && world.modelReleases == 2);
++        CHECK(sb.Snapshot().status == "Model loading timed out: nosuchcar" && world.modelReleases == 2);
+     }
+ 
+@@ -1942,4 +1943,5 @@
+ 
+ void InstallFakeSpawner(FakeImage& img, MockWorld& world) {
++    world.groundZResult = world.pedPos.z;
+     g_engineWorld = &world;
+     std::memset(g_poolStorage, 0, sizeof(g_poolStorage));
+@@ -2019,5 +2021,5 @@
+         vc::Sandbox sb;
+         sb.Tick(&host, img.Addr(), {}, { SpawnCmd() }, 0.11f);
+-        CHECK(Near(g_spawnPos.y, 9.0f, 0.01f) && Near(g_spawnPos.z, 30.5f, 0.01f));
++        CHECK(!sb.Snapshot().busy && sb.Snapshot().status == "Move to clear, level ground");
+     }
+ 
+@@ -2231,5 +2233,5 @@
+ 
+ void TestCurrencyPresets() {
+-    CHECK(std::size(vc::kCashPresets) == 4);
++    static_assert(std::size(vc::kCashPresets) == 4);
+     CHECK(vc::kCashPresets[0] == 10'000 && vc::kCashPresets[1] == 100'000 && vc::kCashPresets[2] == 1'000'000 &&
+           vc::kCashPresets[3] == 10'000'000);
+@@ -2336,5 +2338,5 @@
+ 
+     // Presets: three, increasing; an out-of-range index is pulled back.
+-    CHECK(std::size(vc::kFlightPresets) == 3);
++    static_assert(std::size(vc::kFlightPresets) == 3);
+     CHECK(std::string_view(vc::kFlightPresets[0].name) == "Normal" &&
+           std::string_view(vc::kFlightPresets[1].name) == "Fast" &&
+@@ -2488,5 +2490,5 @@
+ void TestCatalogs() {
+     // Weapons: the 88 granted by "Grant All", each named, no duplicates, sane ammo.
+-    CHECK(std::size(vc::kWeaponCatalog) == 88);
++    static_assert(std::size(vc::kWeaponCatalog) == 88);
+     for (size_t i = 0; i < std::size(vc::kWeaponCatalog); ++i) {
+         const vc::WeaponEntry& w = vc::kWeaponCatalog[i];
+@@ -2499,5 +2501,5 @@
+     // Vehicles: the six requested categories, each with spawnable model names.
+     const char* const expected[] = { "Super", "Sports", "Muscle", "Bikes", "Helicopters", "Boats" };
+-    CHECK(std::size(vc::kVehicleCategories) == std::size(expected));
++    static_assert(std::size(vc::kVehicleCategories) == std::size(expected));
+     for (size_t c = 0; c < std::size(vc::kVehicleCategories) && c < std::size(expected); ++c) {
+         const vc::VehicleCategory& cat = vc::kVehicleCategories[c];
+@@ -2511,10 +2513,10 @@
+ 
+     // Landmarks: at least a dozen, named, finite and inside the playable map.
+-    CHECK(std::size(vc::kLandmarks) >= 12);
++    static_assert(std::size(vc::kLandmarks) >= 12);
+     for (const vc::Landmark& l : vc::kLandmarks) {
+         CHECK(l.name[0] != '\0' && std::isfinite(l.x) && std::isfinite(l.y) && std::isfinite(l.z));
+         CHECK(l.x > -10156.0f && l.x < 4712.0f && l.y > -8574.0f && l.y < 10742.0f);
+     }
+-    CHECK(std::size(vc::kTargetingModes) == 4);
++    static_assert(std::size(vc::kTargetingModes) == 4);
+ }
+ 
+@@ -2681,4 +2683,25 @@
+ 
+ void TestVehicleTrackerHotwire() {
++    {
++        MockWorld w{};
++        const auto h = MakeMockHost(w);
++        vc::Sandbox autoStrip;
++        auto tick = [&]() { autoStrip.Tick(&h, 0u, {}, {}, 0.016f); };
++        w.trackerItem = vc::kTrackerAdvanced;
++        tick();
++        CHECK(w.trackerItem == vc::kTrackerAdvanced);
++        w.inVehicle = true;
++        tick();
++        CHECK(w.trackerItem == 0u && w.needsKeys);
++        w.trackerItem = vc::kTrackerStandard;
++        for (int j=0; j<15; ++j) tick();
++        CHECK(w.trackerItem == 0u);
++        w.inVehicle = false;
++        tick();
++        w.trackerItem = vc::kTrackerStandard;
++        w.inVehicle = true;
++        tick();
++        CHECK(w.trackerItem == 0u);
++    }
+     // The tracker hashes are the JOAAT of their item names.
+     CHECK(vc::kSlotTracker == vise::game::joaat32("TRACKER"));
+@@ -2934,2 +2957,3 @@
+     return g_failures;
+ }
++

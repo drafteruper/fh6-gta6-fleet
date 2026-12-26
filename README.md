@@ -4,7 +4,20 @@ Build a 50-car garage on Windows using your own local installations. The importe
 
 **Single-player, offline only.** This is an unofficial experimental mod for LarpCity. It does not include either game, converted models, textures, archives, keys or prebuilt plugins. Use only material you have permission to use. Keep your generated work folder private.
 
-## Before you start
+## Windows quick install
+
+[Download Fleet50-Windows-x64.zip](https://github.com/drafteruper/fh6-gta6-fleet/releases/download/v0.2.0-beta/Fleet50-Windows-x64.zip) from Releases. The green Code button downloads source without the two compiled tools.
+
+1. Start with an existing, working **LarpCity** setup with ASI loading and a mods folder. This release targets Windows x64, the supported GTA6 gameconfig (1.0.2.1) and readable Steam FH6 car archives. Installing the games alone is insufficient. The runtime is not supplied.
+2. Exit the game. Back up your mods folder, saves and `%LOCALAPPDATA%\ViceSuite\VImenu`. Allow 20 GiB of local workspace plus roughly 90 GiB or more for rebuilding archives on the LarpCity drive.
+3. Extract the entire ZIP. Double-click **Install Fleet 50.cmd**. Check the detected paths, choose missing folders if asked, and confirm. The installer downloads verified Python, NumPy, mmh3 and Studio components. No developer tools or separate Studio installation are needed. Let it finish before launching the game.
+4. Launch through LarpCity. Press **backslash** in free roam. See controls below.
+
+**Beta, offline only.** Driving crashes have occurred with multiple vehicles. The release retains all 50 registrations and excludes the experimental traffic limiter. Back up first. Setup replaces VImenu, including its single-player trainer, and rebuilds mod archives. The download is unsigned. Review scripts before running.
+
+From a terminal in the extracted folder run `& '.\Install Fleet 50.cmd' --check` to check setup without installing. Use `--report` to write a local summary of recent matching crashes. Nothing is uploaded. Review it before sharing. Builds and diagnostics are under `%LOCALAPPDATA%\Fleet50\runtime-v1`. Keep them private. Source builds use the paths below.
+
+## Developer prerequisites
 
 - Use Windows x64 with a working LarpCity single-player setup, an existing `mods` folder and a compatible ASI loader. Check that your unmodified setup starts first.
 - Install FH6 with readable Steam `media\Cars` archives and GTA6 with the supported `game` folder. The capacity patch checks the exact stock gameconfig for build 1.0.2.1 and stops on an unknown version.
@@ -12,7 +25,7 @@ Build a 50-car garage on Windows using your own local installations. The importe
 - Install Git, Python 3.12 x64 with the py launcher, Visual Studio 2022 Build Tools with Desktop development with C++, Windows SDK and CMake, and [Rust stable MSVC](https://rustup.rs/). Open Developer PowerShell for VS 2022. Check that `cmake --version` and `cargo --version` work.
 - Close the game. Back up saves, the LarpCity mods folder and `%LOCALAPPDATA%\ViceSuite\VImenu`. Start with a clean mod setup. Avoid competing vehicle packs or gameconfig overrides. Allow space for the build plus a full archive rebuild on the mods drive. One tested levels archive alone was about 94 GB.
 
-## Install
+## Build from source
 
 Edit the four example paths. Keep the work folder separate from the checkout and both games. Run each step only after the previous one succeeds.
 
@@ -43,10 +56,14 @@ Start LarpCity normally and load into free roam. Press **backslash (\\)** to ope
 
 - Check `fleet\report.csv`, individual model logs and `fleet\fleet-audit.csv` inside the work directory. For a retry use a fresh work directory. Never bypass a failed capacity check.
 - For missing cars check `%LOCALAPPDATA%\ViceSuite\VImenu\garage-events.log` for `Garage loaded 50`. Check the ASI and RPF loaders if the menu or models are absent.
-- Handling, wheel selection, lights and seating are approximations. Automatic validation cannot guarantee every animation or visual fit. The public workflow has been smoke-tested on one car. A full clean installation on another PC is still unverified.
+- Handling, wheel selection, lights and seating are approximations. Automatic validation cannot guarantee every animation or visual fit. A 50-car build passed on the development PC. An isolated setup check and RX-7 conversion passed. Deployment on another PC and long drives remain unverified.
 - To remove, close the game and restore the pre-install mods and UI backups, including the previous archive load order. A UI backup alone does not restore archives.
 - Share only redacted error text when reporting problems. Do not upload build outputs, extracted content, local logs or game files.
 
 ## Credits
 
 Uses [Vice City Studio](https://github.com/DVS-code/Vice-City-Studio) and its bundled vicerpf, plus [VImenu](https://github.com/PEVsufferer/VImenu) with the included [GPLv3 garage changes](LICENSE-VImenu). Stock performance references come from [Forza6 DB](https://forza6-db.milleni.me/). The repository includes configuration, numeric wheel descriptors and matching rules. All vehicle geometry and previews are generated locally.
+
+## Release sources
+
+The Windows ZIP contains the importer sources plus two compiled tools. VImenu is built from [this revision](https://github.com/PEVsufferer/VImenu/tree/4f437aac41410edbe94366ac04524a43cccafa45) with garage.patch. Apply tests.patch for the matching test suite. vicerpf uses [this Studio revision](https://github.com/DVS-code/Vice-City-Studio/tree/4547f6f9949770db4bb69e2ff402519cf293ab48) with addon.patch. See fleet.py for exact build commands, runtime.py for dependency hashes and the ZIP licenses folder for notices. Build tools are compiled locally for release. The verified Studio installer is read as an archive for its command-line converter, loader and public name index.
