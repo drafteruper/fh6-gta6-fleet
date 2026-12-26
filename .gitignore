@@ -1,0 +1,17 @@
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE-VImenu
+!/*.patch
+!/*.py
+!/garage-catalog.tsv
+!/garage-drive.txt
+!/garage-performance.txt
+!/garage-ratings.txt
+!/native_import/
+!/native_import/*.py
+!/native_import/requirements.txt
+!/native_import/fleet-50.json
+!/native_import/drive_profiles.json
+!/native_import/road_wheels.json

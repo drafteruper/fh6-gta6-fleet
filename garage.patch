@@ -1,0 +1,528 @@
+--- /dev/null
++++ b/src/drive_profiles.inc
+@@ -0,0 +1,50 @@
++    {vise::game::model_hash64("nsx_type_s"), 1.253f, 21.5f},
++    {vise::game::model_hash64("porsche_992"), 1.158f, 21.3f},
++    {vise::game::model_hash64("avent"), 1.322f, 27.8f},
++    {vise::game::model_hash64("mustang_gt"), 1.140f, 15.4f},
++    {vise::game::model_hash64("gtr_r35"), 1.229f, 23.2f},
++    {vise::game::model_hash64("gr86"), 1.086f, 4.0f},
++    {vise::game::model_hash64("m3_e92"), 1.129f, 15.9f},
++    {vise::game::model_hash64("amg_gt"), 1.161f, 18.1f},
++    {vise::game::model_hash64("corv_c8"), 1.171f, 19.7f},
++    {vise::game::model_hash64("mc20"), 1.209f, 25.3f},
++    {vise::game::model_hash64("ferrari_488p"), 1.245f, 22.2f},
++    {vise::game::model_hash64("civic_fk8"), 1.092f, 15.7f},
++    {vise::game::model_hash64("golf_r"), 1.098f, 7.9f},
++    {vise::game::model_hash64("wrx_sti"), 1.103f, 9.2f},
++    {vise::game::model_hash64("rs6_avant"), 1.168f, 19.2f},
++    {vise::game::model_hash64("ferrari_f8"), 1.414f, 36.9f},
++    {vise::game::model_hash64("mclaren_p1"), 1.281f, 37.4f},
++    {vise::game::model_hash64("jesko"), 1.374f, 47.5f},
++    {vise::game::model_hash64("supra_gr"), 1.103f, 10.2f},
++    {vise::game::model_hash64("bmw_i8"), 1.165f, 19.8f},
++    {vise::game::model_hash64("r34_v"), 1.128f, 12.6f},
++    {vise::game::model_hash64("s15_r"), 1.093f, 11.9f},
++    {vise::game::model_hash64("supra_mk4"), 1.093f, 12.5f},
++    {vise::game::model_hash64("lex_lfa"), 1.179f, 21.4f},
++    {vise::game::model_hash64("hur_evo"), 1.286f, 21.5f},
++    {vise::game::model_hash64("viper_acr"), 1.225f, 18.4f},
++    {vise::game::model_hash64("m4_g82"), 1.136f, 18.8f},
++    {vise::game::model_hash64("cam_zl1"), 1.186f, 17.4f},
++    {vise::game::model_hash64("gtb296"), 1.229f, 27.9f},
++    {vise::game::model_hash64("revuelto"), 1.331f, 32.5f},
++    {vise::game::model_hash64("lt765"), 1.270f, 26.8f},
++    {vise::game::model_hash64("f40"), 1.227f, 20.3f},
++    {vise::game::model_hash64("countach"), 1.135f, 15.9f},
++    {vise::game::model_hash64("gt500"), 1.189f, 23.4f},
++    {vise::game::model_hash64("zr1"), 1.223f, 25.1f},
++    {vise::game::model_hash64("nismo"), 1.229f, 23.3f},
++    {vise::game::model_hash64("amg_one"), 1.441f, 31.0f},
++    {vise::game::model_hash64("nevera"), 1.418f, 39.2f},
++    {vise::game::model_hash64("elise"), 1.147f, 3.9f},
++    {vise::game::model_hash64("rx7"), 1.098f, 13.1f},
++    {vise::game::model_hash64("gtr97"), 1.114f, 9.6f},
++    {vise::game::model_hash64("contgt"), 1.186f, 26.4f},
++    {vise::game::model_hash64("valk"), 1.297f, 36.6f},
++    {vise::game::model_hash64("agera"), 1.405f, 44.5f},
++    {vise::game::model_hash64("enzo"), 1.206f, 27.1f},
++    {vise::game::model_hash64("zonda_r"), 1.300f, 27.8f},
++    {vise::game::model_hash64("sesto"), 1.324f, 25.9f},
++    {vise::game::model_hash64("supra92"), 1.178f, 22.8f},
++    {vise::game::model_hash64("mc12"), 1.216f, 29.6f},
++    {vise::game::model_hash64("r8"), 1.275f, 27.6f},
+--- a/src/dxgi_hook.cpp
++++ b/src/dxgi_hook.cpp
+@@ -632,5 +632,16 @@
+         const bool textInputActive =
+             g_menuOpen && ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput;
+-        PollMenuToggle(focused, textInputActive);
++        static bool garageWasDown=false;
++        const bool tapped=Input::GarageTapped();
++        const bool garageDown=focused && (tapped || Input::RealKeyDown(VK_OEM_5) || Input::RealKeyDown(VK_OEM_102));
++        if(garageDown && !garageWasDown && !textInputActive){
++            Menu::garageOpen=!(g_menuOpen && Menu::garageOpen);
++            if(Menu::garageOpen)Menu::resetGarageSort=true;
++            SetMenuOpen(Menu::garageOpen);
++        } else {
++            PollMenuToggle(focused, textInputActive);
++        }
++        garageWasDown=garageDown;
++        if (!g_menuOpen) Menu::garageOpen=false;
+         // Ctrl+Shift+N flips free-fly while the menu is closed; the sticks / keys feed it only then.
+         if (g_noclipHotkey.Update(
+--- a/src/input.cpp
++++ b/src/input.cpp
+@@ -43,4 +43,5 @@
+ constexpr uint32_t kTapKeys[] = { VK_UP,      VK_DOWN,   VK_LEFT,   VK_RIGHT,  VK_NUMPAD4, VK_NUMPAD6, VK_RETURN,
+                                   VK_ESCAPE,  VK_BACK,   VK_NUMPAD0, VK_DELETE, 'Q',        'E',        VK_F3 };
++std::atomic<bool> g_garageTap{false};
+ std::atomic<uint32_t> g_taps{ 0 };
+ 
+@@ -378,4 +379,5 @@
+         return CallOriginal(h, msg, w, l);
+     }
++    if(msg==WM_KEYDOWN && (w==VK_OEM_5 || w==VK_OEM_102) && !(l & (1<<30)))g_garageTap.store(true);
+     // Our hotkeys never reach the game. Key-ups always do (see below).
+     if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) &&
+@@ -537,4 +539,5 @@
+ }
+ 
++bool GarageTapped(){return g_garageTap.exchange(false);}
+ bool RealKeyDown(uint32_t vk) {
+     // Straight from win32u: unfiltered even when another mod's GetAsyncKeyState detour sits in front of ours.
+--- a/src/input.h
++++ b/src/input.h
+@@ -322,4 +322,5 @@
+ 
+ // Physical key state through the GetAsyncKeyState trampoline (never masked).
++bool GarageTapped();
+ bool RealKeyDown(uint32_t vk);
+ 
+--- a/src/menu.cpp
++++ b/src/menu.cpp
+@@ -1,2 +1,4 @@
++#include <sstream>
++#include <fstream>
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ #include "menu.h"
+@@ -997,4 +999,282 @@
+ } // namespace
+ 
++
++namespace {
++struct GarageCar {std::string model,make,label,year,group;bool fresh=false,fav=false;int art=0;std::string stats[7]{};bool active=true;std::string lineup{},drive{},rarity{},price{},ratings[6]{};};
++std::vector<GarageCar> garage;
++std::vector<std::string> inactiveStars;
++int garageIndex=0,garageTab=0;
++std::filesystem::path garageLog,garageFav;
++void LogGarage(const std::string& text){
++ if(!garageLog.empty())std::ofstream(garageLog,std::ios::app)<<GetTickCount64()<<" "<<text<<"\n";
++}
++ImFontAtlasRectId atlasId=ImFontAtlasRectId_Invalid;
++void LoadGarageArt(){
++ garage.clear();inactiveStars.clear();garageIndex=garageTab=0;atlasId=ImFontAtlasRectId_Invalid;
++ wchar_t path[MAX_PATH]{};
++ if(!GetEnvironmentVariableW(L"LOCALAPPDATA",path,MAX_PATH))return;
++ auto folder=std::filesystem::path(path)/L"ViceSuite"/L"VImenu";
++ garageLog=folder/L"garage-events.log";garageFav=folder/L"garage-stars.txt";
++ std::ifstream active(folder/L"garage-active.txt"),meta(folder/L"garage-catalog.tsv"),stars(garageFav);
++ std::vector<GarageCar> catalog;
++ std::string line;
++ while(std::getline(meta,line)){
++  std::istringstream row(line); GarageCar c;
++  if(!std::getline(row,c.model,'\t')||!std::getline(row,c.make,'\t')||!std::getline(row,c.label,'\t')||!std::getline(row,c.year,'\t')||!std::getline(row,c.group,'\t'))continue;
++  std::string tag;std::getline(row,tag);c.fresh=tag=="new";c.art=(int)catalog.size();catalog.push_back(c);
++ }
++ std::ifstream specs(folder/L"garage-performance.txt");
++ while(std::getline(specs,line)){
++  std::istringstream record(line);
++  if(!(record>>line))continue;
++  std::string data[7]{};for(auto& v:data)record>>v;
++  if(!record)continue;
++  for(auto& car:catalog)if(car.model==line)std::copy_n(data,7,car.stats);
++ }
++ std::ifstream drives(folder/L"garage-drive.txt");
++ std::string drive;
++ while(drives>>line>>drive)for(auto& car:catalog)if(car.model==line)car.drive=drive;
++ std::ifstream roster(folder/L"garage-lineups.txt");
++ std::string preset;
++ while(roster>>line>>preset)for(auto& c:catalog)if(c.model==line)c.lineup=preset;
++ std::ifstream ratings(folder/L"garage-ratings.txt");
++ while(std::getline(ratings,line)){
++  std::istringstream row(line);std::string id,label,price;
++  if(!(row>>id>>label>>price))continue;
++  for(auto& c:catalog)if(c.model==id){
++   std::replace(label.begin(),label.end(),'_',' ');
++   c.rarity=label;
++   for(int i=int(price.size())-3;i>0;i-=3)price.insert(i,",");
++   c.price="CR "+price;
++   for(auto& r:c.ratings)row>>r;
++  }
++ }
++ while(active>>line){
++  auto it=std::find_if(catalog.begin(),catalog.end(),[&](auto& c){return c.model==line;});
++  if(it!=catalog.end())garage.push_back(*it);
++  else garage.push_back({line,"CUSTOM",line,"","",false,false,-1});
++ }
++ for(auto c:catalog){
++  if(std::none_of(garage.begin(),garage.end(),[&](auto& a){return a.model==c.model;})){
++   c.active=false;garage.push_back(c);
++  }
++ }
++ while(stars>>line){
++  auto it=std::find_if(garage.begin(),garage.end(),[&](auto& c){return c.model==line;});
++  if(it!=garage.end())it->fav=true;else inactiveStars.push_back(line);
++ }
++ LogGarage("Garage loaded "+std::to_string(garage.size()));
++ if(catalog.empty()||catalog.size()>120)return;
++ std::ifstream file(folder/L"garage-cards.rgba",std::ios::binary);
++ auto* atlas=ImGui::GetIO().Fonts;
++ ImFontAtlasRect r;
++ std::vector<unsigned char> row(320*144*4);
++ if(!file||file.seekg(0,std::ios::end).tellg()!=std::streamoff(row.size()*catalog.size()))return;
++ file.seekg(0);
++ atlas->TexPixelsUseColors=true;
++ atlasId=atlas->AddCustomRect(960,144*int((catalog.size()+2)/3),&r);
++ if(atlasId==ImFontAtlasRectId_Invalid||atlas->TexData->BytesPerPixel!=4){atlasId=ImFontAtlasRectId_Invalid;return;}
++ for(int i=0;i<(int)catalog.size();++i){
++  if(!file.read(reinterpret_cast<char*>(row.data()),row.size())){atlasId=ImFontAtlasRectId_Invalid;return;}
++  for(int y=0;y<144;y++)std::memcpy(atlas->TexData->GetPixelsAt(r.x+(i%3)*320,r.y+(i/3)*144+y),row.data()+1280*y,1280);
++ }
++}
++void DrawGarage(bool* open,const MenuInput& nav){
++ const auto state=MenuBridge::GetSnapshot();
++ static std::string last;
++ if(last!=state.status){LogGarage(state.status);last=state.status;}
++ if(nav.back){*open=false;return;}
++ if(nav.tab){garageTab=(garageTab+4+nav.tab)%4;garageIndex=0;}
++ std::vector<int> ids;ids.reserve(garage.size());
++ for(int i=0;i<(int)garage.size();i++)if(garageTab==3?!garage[i].active:garageTab==2?garage[i].fav:garage[i].active&&(!garageTab||garage[i].drive=="AWD"))ids.push_back(i);
++ static int order=0;
++ if(resetGarageSort){order=0;garageIndex=0;resetGarageSort=false;}
++ else if(nav.search){order=(order+1)%3;garageIndex=0;}
++ auto group=[&](int i)->const std::string&{auto& c=garage[i];return order==0?c.make:order==1?c.group:c.year;};
++ std::stable_sort(ids.begin(),ids.end(),[&](int a,int b){
++  if(group(a)!=group(b))return order==2?group(a)>group(b):group(a)<group(b);
++  return garage[a].year<garage[b].year;
++ });
++ struct Col{int begin,size;};
++ std::vector<Col> cols;
++ for(int i=0;i<(int)ids.size();i++){
++  if(!i||cols.back().size==3||(order==0&&group(ids[i-1])!=group(ids[i])))cols.push_back({i,0});
++  ++cols.back().size;
++ }
++ int n=(int)ids.size(),nc=(int)cols.size();
++ garageIndex=std::clamp(garageIndex,0,std::max(0,n-1));
++ int col=0;
++ while(col+1<nc&&cols[col+1].begin<=garageIndex)++col;
++ auto& io=ImGui::GetIO();auto view=io.DisplaySize;
++ if(n){
++  int row=garageIndex-cols[col].begin;
++  int dx=nav.adjustX;
++  if(io.MouseWheel)dx=io.MouseWheel<0?1:-1;
++  if(dx){col=(col+nc+dx)%nc;row=std::min(row,cols[col].size-1);}
++  if(nav.navY)row=(row+cols[col].size+nav.navY)%cols[col].size;
++  garageIndex=cols[col].begin+row;
++ }
++ if(view.x<1||view.y<1)return;
++ float s=std::min(view.x/1280.f,view.y/720.f);
++ int count=4;
++ static int first=0;
++ first=std::clamp(first,0,std::max(0,nc-count));
++ if(col<first)first=col;
++ if(col>=first+count)first=col-count+1;
++ float left=(view.x/s-1280.f)*.5f;
++ ImGui::SetNextWindowPos({0,0});ImGui::SetNextWindowSize(view);
++ ImGui::PushStyleColor(ImGuiCol_WindowBg,IM_COL32(0,0,0,0));
++ ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0);
++ bool spawn=nav.select,star=nav.resetOrDelete;
++ int nextTab=garageTab,nextIndex=-1;
++ if(ImGui::Begin("##TunnelGarage",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoScrollbar)){
++  auto* dl=ImGui::GetWindowDrawList();auto o=ImVec2(left*s,(view.y-720*s)*.5f);
++  auto xy=[&](float x,float y){return ImVec2(o.x+x*s,o.y+y*s);};
++  auto text=[&](float x,float y,float h,ImU32 color,const std::string& t){dl->AddText(g_body,h*s,xy(x,y),color,t.c_str());};
++  auto center=[&](float x,float y,float w,float h,ImU32 color,const std::string& t){
++   float len=TextW(g_body,h*s,t.c_str())/s;
++   float scale=std::min(1.f,(w-8)/std::max(1.f,len));
++   BoldText(dl,g_body,h*s*scale,xy(x+(w-len*scale)*.5f,y+h*(1-scale)*.5f),color,t.c_str());
++  };
++  auto box=[&](float x,float y,float w,float h,ImU32 color,float rad=0.f){dl->AddRectFilled(xy(x,y),xy(x+w,y+h),color,rad*s);};
++  auto hit=[&](int id,float x,float y,float w,float h){ImGui::PushID(id);ImGui::SetCursorScreenPos(xy(x,y));bool b=ImGui::InvisibleButton("##g",{w*s,h*s});ImGui::PopID();return b;};
++  const ImU32 white=IM_COL32_WHITE,ink=IM_COL32(9,9,12,255),gold=IM_COL32(255,226,10,255),lime=IM_COL32(228,255,47,255);
++  const ImU32 gray=IM_COL32(90,90,94,255);
++  auto rarityColor=[](const std::string& r)->ImU32{
++   if(r=="LEGENDARY"||r=="BARN FIND")return IM_COL32(241,133,0,255);
++   if(r=="EPIC")return IM_COL32(202,67,220,255);
++   if(r=="RARE")return IM_COL32(28,149,213,255);
++   return IM_COL32(83,147,86,255);
++  };
++  auto pi=[&](float x,float y,float w,float h,const GarageCar& c){
++   const auto& code=c.stats[6];auto split=code.find('-');auto cl=code.substr(0,split);
++   ImU32 color=cl=="S2"?IM_COL32(23,98,197,255):cl=="S1"?IM_COL32(166,77,205,255):cl=="A"?IM_COL32(218,40,42,255):cl=="B"?IM_COL32(236,110,30,255):IM_COL32(216,49,146,255);
++   box(x,y,w,h,color,1);box(x+w*.43f,y+1,w*.57f-1,h-2,ink);
++   center(x,y+2,w*.43f,h-4,white,cl);center(x+w*.43f,y+2,w*.57f,h-4,white,split==std::string::npos?"":code.substr(split+1));
++  };
++  dl->AddRectFilledMultiColor({0,0},view,IM_COL32(9,11,17,231),IM_COL32(162,177,200,203),IM_COL32(34,34,28,219),IM_COL32(3,4,7,237));
++  const char* tabs[]={"All Cars","AWD","Favorites","Stored"};
++  if(hit(120,1210,26,36,28))*open=false;
++  box(1210,26,36,28,ink);center(1210,30,36,20,white,"X");
++  box(78,64,242,34,ink);text(93,70,22,white,tabs[garageTab]);
++  if(hit(122,78,64,242,34))nextTab=(garageTab+1)%4;
++  box(1103,27,98,26,IM_COL32(0,0,0,150));center(1103,32,98,16,white,std::to_string(n)+" CARS");
++  if(n){
++   const auto& selected=garage[ids[garageIndex]];
++   pi(30,29,64,23,selected);
++   std::string title=selected.make+" "+selected.label;
++   box(102,29,60+TextW(g_body,16*s,title.c_str())/s,23,IM_COL32(0,0,0,135));
++   text(109,32,16,gold,selected.year);text(152,32,16,white,title);
++   std::vector<int> starts;
++   for(int j=0;j<n;j++)if(!j||group(ids[j])!=group(ids[j-1]))starts.push_back(j);
++   int current=int(std::upper_bound(starts.begin(),starts.end(),garageIndex)-starts.begin())-1;
++   int total=int(starts.size()),visible=std::min(6,total),base=std::clamp(current-2,0,total-visible);
++   if(order==0){
++    box(117,105,150,26,white);
++    center(117,110,150,16,ink,"MANUFACTURER");
++    for(int k=first;k<std::min(nc,first+count);++k){
++     float x=275.f+220*(k-first);
++     int start=cols[k].begin;
++     if(hit(1000+k,x,105,214,26))nextIndex=start;
++     bool selectedMake=garage[ids[start]].make==selected.make;
++     box(x,105,214,26,selectedMake?ink:white);
++     center(x,110,214,16,selectedMake?white:ink,garage[ids[start]].make);
++    }
++   }else{
++   float step=1046.f/visible;
++   for(int j=0;j<visible;j++){
++    int id=base+j;float x=117+step*j;
++    if(hit(1000+j,x,105,step-1,26))nextIndex=starts[id];
++    box(x,105,step-1,26,id==current?ink:white);
++    center(x,110,step-1,16,id==current?white:ink,group(ids[starts[id]]));
++   }
++   }
++   for(int j=0;j<2;j++){
++    float x=j?1166.f:78.f;
++    if(hit(140+j,x,105,36,26))nextIndex=starts[(current+total+(j?1:-1))%total];
++    box(x,105,36,26,white);center(x,108,36,20,ink,j?">":"<");
++   }
++  }
++  ImFontAtlasRect ar;auto* atlas=io.Fonts;
++  bool art=atlasId!=ImFontAtlasRectId_Invalid&&atlas->GetCustomRect(atlasId,&ar);
++  auto card=[&](int j,float x,float y,bool dim){
++   const auto& c=garage[ids[j]];
++   if(!dim){
++    if(hit(200+j,x,y,214,163)){garageIndex=j;spawn=true;}
++    if(ImGui::IsItemHovered()&&(io.MouseDelta.x||io.MouseDelta.y))nextIndex=j;
++   }
++   if(j==garageIndex){box(x-5,y-5,224,173,ink,10);box(x-4,y-4,222,171,lime,9);box(x-2,y-2,218,167,ink,7);}
++   box(x,y,214,163,white,5);
++   std::string name=c.label;for(auto& ch:name)if(ch>='a'&&ch<='z')ch-=32;
++   center(x+2,y+4,210,19,ink,name);
++   center(x+2,y+23,210,15,gray,c.year+" "+c.make);
++   if(art&&c.art>=0){
++    auto uv=[&](float u,float v){return ImVec2((ar.x+320*(c.art%3)+u)/atlas->TexData->Width,(ar.y+144*(c.art/3)+v)/atlas->TexData->Height);};
++    dl->AddImage(atlas->TexRef,xy(x+5,y+41),xy(x+209,y+133),uv(.5f,.5f),uv(319.5f,143.5f));
++   }
++   if(c.fav)center(x+176,y+120,36,13,ink,"FAV");
++   box(x+6,y+137,146,20,rarityColor(c.rarity));text(x+11,y+139,15,white,c.rarity);
++   pi(x+155,y+137,54,20,c);
++   if(dim)box(x,y,214,163,IM_COL32(0,0,0,150),5);
++  };
++  for(int k=first;k<std::min(nc,first+count+1);k++)
++   for(int r=0;r<cols[k].size;r++)card(cols[k].begin+r,275.f+220*(k-first),141.f+168*r,k>=first+count);
++  if(first)for(int r=0;r<cols[first-1].size;r++)card(cols[first-1].begin+r,-142.f,141.f+168*r,true);
++  static bool specs=false;
++  if(n){
++   auto& c=garage[ids[garageIndex]];
++   box(78,141,189,499,ink,4);
++   box(78,141,189,145,IM_COL32(19,19,22,255),4);
++   center(84,182,177,31,white,c.make);center(84,222,177,17,white,c.label);
++   for(int j=0;j<2;j++)dl->AddCircleFilled(xy(165+18.f*j,273),5*s,j==int(specs)?white:gray);
++   if(hit(144,78,141,189,145))specs=!specs;
++   box(78,286,189,40,rarityColor(c.rarity));center(78,296,189,20,white,c.rarity);
++   const char* ratingLabels[]={"Speed","Handling","Acceleration","Launch","Braking","Offroad"};
++   const char* statLabels[]={"Top speed","Power","Torque","Weight","0-60 mph","Front weight"};
++   const char* units[]={" km/h"," hp"," Nm"," kg"," s","%"};
++   for(int k=0;k<6;k++){
++    float y=332+k*30.f;
++    text(86,y,16,white,specs?statLabels[k]:ratingLabels[k]);
++    std::string val=specs?c.stats[k]+units[k]:c.ratings[k];
++    text(258-TextW(g_body,16*s,val.c_str())/s,y,16,white,val);
++    box(86,y+23,173,1,IM_COL32(75,75,75,255));
++   }
++   center(79,519,187,17,white,c.group);
++   pi(86,554,76,26,c);box(171,554,87,26,white);center(171,558,87,18,ink,c.drive);
++   box(78,597,189,43,gold);center(78,606,189,24,ink,c.price);
++  }else center(275,325,874,25,white,garageTab==2?"Press Delete on a car to add it here.":"No cars in this group");
++  auto keyHint=[&](int id,float x,float w,const char* key,const char* label){
++   box(x,661,w,19,white,2);center(x,663,w,15,ink,key);text(x+w+6,662,16,white,label);
++   return hit(id,x,657,w+66,28);
++  };
++  if(keyHint(150,56,36,"Esc","Back"))*open=false;
++  if(keyHint(151,166,30,"F3","Sort")){order=(order+1)%3;nextIndex=0;}
++  if(keyHint(152,264,50,"Q / E","Filter"))nextTab=(garageTab+1)%4;
++  if(keyHint(153,391,42,"Del","Favorite"))star=true;
++  if(keyHint(154,517,60,"Enter","Spawn"))spawn=true;
++  if(hit(155,655,657,133,28))specs=!specs;
++  box(655,657,133,27,ink,3);center(655,662,133,16,white,specs?"Show Ratings":"Show Specs");
++  if(!state.status.empty()&&state.status!="Ready"&&state.status.rfind("Spawned ",0)!=0)center(799,662,410,15,gold,state.status);
++
++
++ }
++
++ ImGui::End();ImGui::PopStyleVar();ImGui::PopStyleColor();
++ if(n&&star){
++  auto& c=garage[ids[garageIndex]];c.fav=!c.fav;
++  std::ofstream f(garageFav);for(auto& id:inactiveStars)f<<id<<"\n";for(auto& a:garage)if(a.fav)f<<a.model<<"\n";
++ }
++ if(n&&spawn&&garage[ids[garageIndex]].active&&state.playerValid&&!state.busy&&*open){
++  auto& c=garage[ids[garageIndex]];
++  LogGarage("Request "+c.model);
++  auto settings=MenuBridge::GetToggles();settings.spawnInside=false;MenuBridge::SetToggles(settings);
++  Send(SandboxCmd::SpawnVehicle,0,0,c.model.c_str());
++ }
++ if(nextTab!=garageTab){garageTab=nextTab;garageIndex=0;}
++ else if(nextIndex>=0)garageIndex=nextIndex;
++}
++
++}
++
+ void LoadFonts() {
+     ImGuiIO& io = ImGui::GetIO();
+@@ -1023,4 +1303,5 @@
+     if (!g_script) g_script = g_body;
+     io.FontDefault = g_body;
++    LoadGarageArt();
+ }
+ 
+@@ -1053,4 +1334,5 @@
+     const ImGuiIO& io = ImGui::GetIO();
+     MenuInput nav = Input::PollMenu(std::clamp(io.DeltaTime, 0.001f, 0.1f), io.WantTextInput);
++    if(garageOpen){DrawGarage(open,nav); if(!*open)garageOpen=false; return;}
+     if (g_capture != Capture::None) {
+         if (nav.back) {
+--- a/src/menu.h
++++ b/src/menu.h
+@@ -7,4 +7,6 @@
+ 
+ // ImGui font atlas setup (render thread, after ImGui::CreateContext) and release.
++inline bool garageOpen=false;
++inline bool resetGarageSort=true;
+ void LoadFonts();
+ void ReleaseFonts();
+--- a/src/sandbox.cpp
++++ b/src/sandbox.cpp
+@@ -284,4 +284,20 @@
+         Run(host, imageBase, cmd);
+     }
++    // Check at entry, then briefly retry for vehicles whose mods arrive later.
++    if (!vehicle_.valid() || !ped_.valid()) {
++        trackerVehicle_ = {};
++        trackerFrames_ = 0;
++    } else {
++        if (!Same(vehicle_, trackerVehicle_)) {
++            trackerVehicle_ = vehicle_;
++            trackerFrames_ = 0;
++        }
++        if (trackerFrames_ == 0 || trackerFrames_ == 15 || trackerFrames_ == 60) {
++            const auto status = snap_.status;
++            StripTrackers(host, vehicle_);
++            snap_.status = status;
++        }
++        if (trackerFrames_ < 61) ++trackerFrames_;
++    }
+     ApplyToggles(host, toggles, dt);
+     StepSpawn(host, imageBase, dt);
+@@ -410,5 +426,22 @@
+     }
+ 
+-    const float power = std::clamp(t.vehPowerMult, 1.0f, 10.0f);
++    // Only the current imported car gets its road profile. Explicit trainer overrides win.
++    float power = std::clamp(t.vehPowerMult, 1.0f, 10.0f);
++    float topPct = std::min((power - 1.0f) * 100.0f, 100.0f);
++    if (seated_ && power <= 1.001f) {
++        struct Tune { uint64_t model; float powerMult; float speedPct; };
++        static constexpr Tune profiles[] = {
++#include "drive_profiles.inc"
++        };
++        const auto model = Entity(host, vehicle_).model_hash();
++        for (const auto& tune : profiles) {
++            if (model != tune.model) continue;
++            power = tune.powerMult;
++            topPct = tune.speedPct;
++            if (!Same(poweredVehicle_, vehicle_))
++                LogF(host, "Garage tune: %.3fx power, +%.1f%% top speed", power, topPct);
++            break;
++        }
++    }
+     if (poweredVehicle_.valid() && !Same(poweredVehicle_, vehicle_)) {  // the boost stays with the driver
+         if (Entity(host, poweredVehicle_).exists()) {
+@@ -421,9 +454,10 @@
+         const Vehicle v(host, vehicle_);
+         (void)vise::game::NativeInvoker(host).invoke_void(N::VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE, vehicle_, power);
+-        if (!Same(poweredVehicle_, vehicle_) || std::fabs(power - poweredMult_) > 0.001f) {
+-            (void)v.modify_top_speed(std::min((power - 1.0f) * 100.0f, 100.0f));
++        if (!Same(poweredVehicle_, vehicle_) || std::fabs(power - poweredMult_) > 0.001f || std::fabs(topPct - poweredSpeed_) > 0.001f) {
++            (void)v.modify_top_speed(topPct);
+         }
+         poweredVehicle_ = power > 1.001f ? vehicle_ : vise::NativeHandle{};
+         poweredMult_ = power;
++        poweredSpeed_ = topPct;
+     }
+ 
+@@ -1407,7 +1441,20 @@
+     spawn_.headingRad = std::atan2(-fx, fy);  // the SDK convention: forward = (-sin h, cos h)
+     const auto surface = FindSurface(host, spawn_.pos.x, spawn_.pos.y, { at.z + 3.0f });
+-    if (surface && std::fabs(surface->z - at.z) < kSpawnGroundRange) {
+-        spawn_.pos.z = surface->z;
+-    }
++    // Check the road footprint before creating a vehicle. A center probe alone
++    // accepts ledges, water and raised sidewalks under one axle.
++    if (!surface || !surface->ground || surface->water || std::fabs(surface->z - at.z) >= kSpawnGroundRange)
++        return false;
++    float low = surface->z, high = low;
++    for (float longitudinal : {-1.8f, 1.8f}) {
++        for (float lateral : {-0.92f, 0.92f}) {
++            const auto corner = FindSurface(host, spawn_.pos.x + fx * longitudinal - fy * lateral,
++                spawn_.pos.y + fy * longitudinal + fx * lateral, { at.z + 3.0f });
++            if (!corner || !corner->ground || corner->water) return false;
++            if (corner->z < low) low = corner->z;
++            if (corner->z > high) high = corner->z;
++        }
++    }
++    if (high - low > 0.65f) return false;
++    spawn_.pos.z = high;
+     spawn_.pos.z += 0.5f;
+     LogF(host,
+@@ -1470,5 +1517,5 @@
+             orphan_.before = spawn_.before;
+         }
+-        finish("Vehicle spawn timed out: " + spawn_.name);
++        finish((spawn_.phase == PendingSpawn::Phase::WaitPool ? "Check nearby, spawn unconfirmed: " : "Model loading timed out: ") + spawn_.name);
+         return;
+     }
+@@ -1483,5 +1530,5 @@
+         }
+         if (!AimSpawn(host)) {  // now, not at the request: the player moves while the model streams in
+-            finish("Player position unavailable");
++            finish("Move to clear, level ground");
+             return;
+         }
+@@ -1845,2 +1892,3 @@
+ 
+ } // namespace vc
++
+--- a/src/sandbox.h
++++ b/src/sandbox.h
+@@ -377,8 +377,10 @@
+     SandboxToggles applied_{};
+     vise::NativeHandle ped_{};
++    vise::NativeHandle trackerVehicle_{};
++    int trackerFrames_ = 0;
+     vise::NativeHandle vehicle_{};  // also a vehicle the player is only getting into
+     bool seated_ = false;           // the player is really inside vehicle_
+     vise::NativeHandle poweredVehicle_{};
+-    float poweredMult_ = 1.0f;
++    float poweredMult_ = 1.0f, poweredSpeed_ = 0.0f;
+     vise::NativeHandle shieldedVehicle_{};
+     vise::NativeHandle godPed_{};      // ped currently holding God Mode's invincibility and infinite stamina

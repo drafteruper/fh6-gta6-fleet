@@ -1,0 +1,15 @@
+diff --git a/third_party/vicerpf/src/addon.rs b/third_party/vicerpf/src/addon.rs
+index 3f07412..278d405 100644
+--- a/third_party/vicerpf/src/addon.rs
++++ b/third_party/vicerpf/src/addon.rs
+@@ -428,8 +428,8 @@ pub fn make(ctx: &Ctx, game: &Path, like: &str, name: &str, models: Option<&Path
+     let mut i = 0;
+     while let Some(k) = v[i..].windows(old_s.len()).position(|w| w == old_s.as_slice()) {
+         let at = i + k;
+-        // a whole string: at a block's start or after another's end
+-        if at == 0 || v[at - 1] == 0 {
++        // a whole string: at a block's start, after another's end, or after a flag byte (e.g. 0x88)
++        if at == 0 || v[at - 1] == 0 || (v[at - 1] & 0x80) != 0 {
+             v[at..at + old_s.len()].copy_from_slice(&new_s);
+             strings += 1;
+         }

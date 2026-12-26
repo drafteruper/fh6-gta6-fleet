@@ -1,0 +1,1333 @@
+[
+  {
+    "model": "nsx_type_s",
+    "front_track_mm": 1566,
+    "front_outward_mm": 40,
+    "rear_track_mm": 1569.77,
+    "rear_outward_mm": 50,
+    "source": "ACU_NSXTypeS_22",
+    "donor": "penumbraff",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "model": "porsche_992",
+    "source": "POR_992_19",
+    "donor": "carbonizzare",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "model": "avent",
+    "source": "LAM_AventadorSVJ_19",
+    "donor": "vitello",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "anchor_mm": {}
+  },
+  {
+    "model": "mustang_gt",
+    "source": "FOR_MustangGT_24",
+    "donor": "dominator7",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "model": "gtr_r35",
+    "source": "NIS_GTR_17",
+    "donor": "drafter",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "front_track_mm": 1590,
+    "rear_track_mm": 1600,
+    "recess_center_lamp_mm": 340,
+    "omit_lid_supports": true
+  },
+  {
+    "model": "gr86",
+    "source": "TOY_GR86_22",
+    "donor": "penumbra",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        -65
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        -65
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "front_track_mm": 1520,
+    "rear_track_mm": 1550,
+    "omit_lid_supports": true
+  },
+  {
+    "model": "m3_e92",
+    "source": "BMW_M3E92_08",
+    "donor": "schafters",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "model": "amg_gt",
+    "allow_static_lid": true,
+    "front_track_mm": 1712,
+    "rear_track_mm": 1734,
+    "source": "MER_AMGGT_15",
+    "donor": "coquette2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "model": "corv_c8",
+    "source": "CHE_Corvette_20",
+    "donor": "vigero3",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_rear_lid_supports": true,
+    "anchor_mm": {
+      "plate_f": [
+        0.0010132789611816406,
+        2400.0824689865112,
+        117.25100502371788
+      ]
+    }
+  },
+  {
+    "model": "mc20",
+    "source": "MAS_MC20_22",
+    "donor": "banshee",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "rear_outward_mm": -67,
+    "drop_axles_mm": [
+      12,
+      8
+    ]
+  },
+  {
+    "model": "ferrari_488p",
+    "source": "FER_488Pista_19",
+    "donor": "carbonizzare",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "front_track_mm": 1610,
+    "rear_track_mm": 1592,
+    "drop_axles_mm": [
+      30,
+      44
+    ],
+    "bounded_seats": true,
+    "anchor_mm": {
+      "headlight_l": [
+        -706,
+        2050,
+        24
+      ],
+      "headlight_r": [
+        706,
+        2050,
+        24
+      ]
+    },
+    "direct_seat": true
+  },
+  {
+    "model": "civic_fk8",
+    "source": "HON_CivicTypeR_18",
+    "donor": "tailgater2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "require_four_doors": true
+  },
+  {
+    "model": "golf_r",
+    "source": "VW_GolfR_19",
+    "donor": "sultan",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "require_four_doors": true
+  },
+  {
+    "model": "wrx_sti",
+    "two_sided_doors": true,
+    "source": "SUB_WRXSTI_15",
+    "donor": "chavosxs",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "require_four_doors": true
+  },
+  {
+    "model": "rs6_avant",
+    "require_four_doors": true,
+    "source": "AUD_RS6Avant_21",
+    "donor": "asterope2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "front_track_mm": 1698,
+    "rear_track_mm": 1695,
+    "anchor_mm": {}
+  },
+  {
+    "model": "ferrari_f8",
+    "source": "FER_F80_25",
+    "donor": "penumbraff",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "allow_static_lid": true
+  },
+  {
+    "model": "mclaren_p1",
+    "direct_seat": true,
+    "source": "MCL_P1_13",
+    "donor": "penumbraff",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "side_hinge": true
+  },
+  {
+    "model": "jesko",
+    "source": "KOE_Jesko_20",
+    "donor": "zorrusso",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true
+  },
+  {
+    "model": "supra_gr",
+    "anchor_mm": {
+      "platelight": [
+        -13.6,
+        -2107,
+        440
+      ],
+      "plate_f": [
+        0,
+        2155.15,
+        109.26
+      ]
+    },
+    "source": "TOY_SupraGR_20",
+    "donor": "coquette2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true
+  },
+  {
+    "model": "bmw_i8",
+    "allow_static_lid": true,
+    "source": "BMW_i8_15",
+    "donor": "vitello",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "front_outward_mm": -53,
+    "rear_outward_mm": -65
+  },
+  {
+    "model": "r34_v",
+    "source": "NIS_SkylineGTRVSpecII_00",
+    "donor": "penumbra",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1424.0,
+    "rear_track_mm": 1431.1,
+    "drop_axles_mm": [
+      16,
+      0
+    ]
+  },
+  {
+    "model": "s15_r",
+    "source": "NIS_SilviaSpecR_02",
+    "donor": "penumbra",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1415.6,
+    "rear_track_mm": 1418.8
+  },
+  {
+    "model": "supra_mk4",
+    "source": "TOY_SupraRZ_98",
+    "donor": "penumbraff",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": true,
+    "front_track_mm": 1554.2,
+    "rear_track_mm": 1510,
+    "drop_axles_mm": [
+      0,
+      20
+    ]
+  },
+  {
+    "model": "lex_lfa",
+    "source": "LEX_LFA_10",
+    "donor": "penumbraff",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": true,
+    "front_track_mm": 1630.3,
+    "rear_track_mm": 1659.9
+  },
+  {
+    "model": "hur_evo",
+    "source": "LAM_HuracanEVO_20",
+    "donor": "vitello",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1606.6,
+    "rear_track_mm": 1528.2
+  },
+  {
+    "model": "viper_acr",
+    "source": "DOD_ViperACR_16",
+    "donor": "coquette2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1667.6,
+    "rear_track_mm": 1644.0,
+    "drop_axles_mm": [
+      0,
+      16
+    ]
+  },
+  {
+    "model": "m4_g82",
+    "source": "BMW_M4_21",
+    "donor": "drafter",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        -85,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1558.2,
+    "rear_track_mm": 1534.0
+  },
+  {
+    "model": "cam_zl1",
+    "source": "CHE_CamaroZL1_24",
+    "donor": "dominator7",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1555.0,
+    "rear_track_mm": 1582.2
+  },
+  {
+    "model": "gtb296",
+    "source": "FER_296GTB_22",
+    "donor": "cheetah2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "revuelto",
+    "source": "LAM_Revuelto_24",
+    "donor": "zorrusso",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "lt765",
+    "source": "MCL_765LT_21",
+    "donor": "carbonizzare",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "f40",
+    "source": "FER_F40_87",
+    "donor": "infernus2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "countach",
+    "source": "LAM_Countach_88",
+    "donor": "tempesta",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "gt500",
+    "source": "FOR_MustangGT500_20",
+    "donor": "dominator7",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "zr1",
+    "lock_donor": true,
+    "source": "CHE_CorvetteZR1_19",
+    "donor": "coquette2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "nismo",
+    "source": "NIS_GTRNismo_19",
+    "donor": "carbonizzare",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "amg_one",
+    "source": "MER_AMGOne_21",
+    "donor": "banshee",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "nevera",
+    "source": "RIM_Nevera_21",
+    "donor": "zorrusso",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "elise",
+    "source": "LOT_Elise_99",
+    "donor": "mambagt",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "rx7",
+    "source": "MAZ_RX7_92",
+    "donor": "growler",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "gtr97",
+    "source": "NIS_SkylineGTR_92",
+    "donor": "vamos",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "contgt",
+    "source": "BEN_ContinentalGT_25",
+    "donor": "transgressor",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "valk",
+    "source": "AST_Valkyrie_23",
+    "donor": "infernus2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "vertical_doors": true
+  },
+  {
+    "model": "agera",
+    "source": "KOE_AgeraRS_17",
+    "donor": "infernus2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "vertical_doors": true
+  },
+  {
+    "model": "enzo",
+    "source": "FER_Enzo_02",
+    "donor": "italirsx",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "zonda_r",
+    "source": "PAG_ZondaR_10",
+    "donor": "zorrusso",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "sesto",
+    "source": "LAM_SestoElemento_11",
+    "donor": "tempesta",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "supra92",
+    "source": "TOY_34_SupraMkIV_95",
+    "donor": "dominator7",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "mc12",
+    "source": "MAS_MC12_04",
+    "donor": "zorrusso",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  },
+  {
+    "model": "r8",
+    "rear_carbon_frame": true,
+    "source": "AUD_R8_20",
+    "donor": "carbonizzare",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false
+  }
+]
