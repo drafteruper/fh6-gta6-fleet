@@ -41,7 +41,7 @@ def light_bundle(base,works,output,tool,game,stock=None):
     man=load(base/'vicerpf-mod.json')
     rows=[];seen=set();classes={};diagnostics=[]
     from beam_fit import fit_beams
-    beams={}
+    beams={};highs={};optics={}
     fragments={p.name:p for p in base.rglob('*.zft')}
     cache=stock or output/'class-input'
     for i,rel in enumerate(man['files']):
@@ -65,7 +65,7 @@ def light_bundle(base,works,output,tool,game,stock=None):
         expected={}
         for n,donor in pairs.items():
             require(np.array_equal(originals[n],cls.points(donor)),'wrong source')
-            baseline=normalize(cls,n,originals[n])
+            baseline=normalize(cls,n,originals[n],works[n]/n/'detail')
             pts=baseline.copy()
             work=works[n]
             methods=refit(cls,n,pts,work/n,diagnostics)
@@ -77,6 +77,11 @@ def light_bundle(base,works,output,tool,game,stock=None):
                 methods+=', source plate'
             changed=np.any(pts!=baseline,axis=1)
             require(changed.any(),'no lights fitted: '+n)
+            from fresh_lights import lampmap,roles
+            highs[n]={roles[h]:pts[i,:3].astype(float)*1000 for i,(h,k,*_) in lampmap(cls,n).items()
+                      if k==1 and roles.get(h) in ('headlight_hi_l','headlight_hi_r')}
+            optics[n]={roles[h]:pts[i:i+k,:3].astype(float)*1000
+                       for i,(h,k,*_) in lampmap(cls,n).items() if h in roles}
             cls.private(n,pts)
             expected[n]=pts
             rows.append([n,donor,path.name,len(pts),int(changed.sum()),methods])
@@ -92,7 +97,7 @@ def light_bundle(base,works,output,tool,game,stock=None):
     # Update the final copies after all fragment and class records have been emitted.
     for n,work in works.items():
         files=[dst/fragments[n+suffix+'.zft'].relative_to(base) for suffix in ('','_hi','_mid')]
-        beams[n]=fit_beams(files,work/n/'detail')
+        beams[n]=fit_beams(files,work/n/'detail',highs[n],optics[n])
     (output/'beam-fit.json').write_text(json.dumps(beams,indent=2))
     require(seen==set(works),'missing lamps '+str(set(works)-seen))
     (dst/'vicerpf-mod.json').write_text(json.dumps(man,indent=2))

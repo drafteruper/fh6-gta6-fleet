@@ -42,20 +42,43 @@ def check(scene,folder,report,cfg):
                 if poke>8:issues.append('outside fender')
                 if poke< -65:issues.append('deep inset or wide panel')
             else:issues.append('width unavailable')
-        else:issues.append('limited arch samples')
+        else:
+            # Some composite bodies export the fenders as lid trim. Require
+            # dense coverage close to the top of the wheel on both shoulders.
+            lips=[]
+            for f in folder.glob('*plastic.glb'):
+                if not f.stem.startswith(('boot','bonnet')):continue
+                panel=read(f)[1]['POSITION'][:,[0,2,1]]*[1000,-1000,1000]
+                r=np.linalg.norm(panel[:,1:]-[y,z],axis=1)
+                band=panel[(r>radius-40)&(r<radius+115)&(sign*panel[:,0]>abs(x)-60)&(panel[:,2]>z+.68*radius)]
+                if len(band)<60 or np.ptp(band[:,1])<radius*.65:continue
+                lips.append(np.max(sign*band[:,0]))
+            if sizes and lips:
+                poke=abs(x)+max(sizes)*.5-max(lips)
+                data.update(tire_width_mm=round(float(max(sizes)),1),overhang_mm=round(float(poke),1),arch_source='composite lid')
+                if poke>8:issues.append('outside fender')
+                if poke< -65:issues.append('deep inset or wide panel')
+                issues.append('radial gap unavailable')
+            else:issues.append('limited arch samples')
         data['review']=issues
         if issues:report.setdefault('issues',[]).append(key+' '+', '.join(issues))
     return results
 
 def align(scene,folder,report,cfg):
-    first=check(scene,folder,report,cfg)
-    changed=False
+    first=check(scene,folder,{**report,"issues":[]},cfg)
     for axle,end in [('front','f'),('rear','r')]:
         if axle+'_outward_mm' in cfg or not cfg.get('auto_track',True):continue
         pair=[first.get('wheel_'+s+end,{}).get('overhang_mm') for s in 'lr']
-        if None in pair or abs(pair[0]-pair[1])>24:continue
-        if min(pair)>18 or max(pair)<-60:
-            delta=round(float(np.clip(-12-max(pair),-74,78)),1)
+        if None in pair:continue
+        # Preserve axle symmetry and leave at least 5 mm inside the narrower
+        # fender when the two sides have different painted panel coverage.
+        if max(pair)>8 and max(pair)-min(pair)<=50:
+            delta=max(-74.0,round(-8-max(pair),1))
+            if max(pair)+delta<=-5 and min(pair)+delta>=-65:
+                cfg[axle+'_outward_mm']=delta
+            continue
+        if abs(pair[0]-pair[1])>24:continue
+        if max(pair)<-60:
+            delta=round(float(np.clip(-8-max(pair),-74,78)),1)
             cfg[axle+'_outward_mm']=delta
-            changed=True
-    return check(scene,folder,report,cfg) if changed else first
+    return check(scene,folder,report,cfg)

@@ -23,10 +23,10 @@ if __name__=='__main__':
     cache,dest=None,Path(sys.argv[1]).resolve()
     specs=list(map(screen,json.loads(Path(__file__).with_name('fleet-50.json').read_text())))
     names=[s['model'] for s in specs]
-    assert len(set(names))==len(names)==50
+    assert len(set(names))==len(names)>0
     dest.mkdir(exist_ok=False)
     stamp=revision()
-    priority=['supra92','nismo','gtr97','mc12','elise','hur_evo','revuelto','r8','contgt','zr1','valk','enzo','f40','agera']
+    priority=list({'eclips': 327, 'miata': 1110, 'm3_e46': 383, 'c63_amg': 2471, 'evo8_mr': 378})+['supra92','nismo','gtr97','mc12','elise','hur_evo','revuelto','r8','contgt','zr1','valk','enzo','f40','agera']
     todo=sorted(specs,key=lambda x:priority.index(x['model']) if x['model'] in priority else 99)
     if len(sys.argv)>2:
         todo=[cfg for cfg in todo if cfg['model'] in sys.argv[2:]]

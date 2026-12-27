@@ -1,13 +1,13 @@
 """Match road rims by radial silhouette and spoke repetition. Only edit local recipes."""
 from pathlib import Path
 import numpy as np
-import struct,json
+import struct,json,re
 from fit import require
 import struct
 def blocks(b):
  table=struct.unpack_from('<Q',b,56)[0]-0x50000000
  return [(kind,n,ptr-0x50000000) for kind,n,ptr in struct.iter_unpack('<IIQ',b[table:table+16*struct.unpack_from('<H',b,76)[0]])]
-def recipes(b):
+def recipe_lists(b):
  table=blocks(b)
  for k,l,o in table:
   if k!=0x51019114:continue
@@ -17,7 +17,46 @@ def recipes(b):
    if not n:continue
    kind,size,base=table[(ref&0xfffff)-1];off=ref>>20
    require(kind==74 and n==cap and off+n*4<=size,'unknown wheel recipe list')
-   yield {pos:struct.unpack_from('<I',b,pos)[0] for pos in range(base+off,base+off+n*4,4)}
+   yield j+32,(ref&0xfffff)-1,{pos:struct.unpack_from('<I',b,pos)[0] for pos in range(base+off,base+off+n*4,4)}
+
+def recipes(b):
+    for _,_,row in recipe_lists(b):yield row
+
+def complete(data,names,choices):
+    # Keep the original hash arrays intact for other references. Extend only
+    # the affected trim arrays in a relocated copy of their hash block.
+    lists=list(recipe_lists(data))
+    if not any(set(choices)=={names[x].split('_')[0] for x in row.values() if x in names}
+               for _,_,row in lists):return 0
+    groups={}
+    for at,index,row in lists:
+        kinds=[names[x].split('_')[0] for x in row.values() if x in names]
+        missing=[v for k,v in choices.items() if k not in kinds]
+        if missing and len(kinds)==len(set(kinds)):
+            groups.setdefault(index,[]).append((at,list(row.values())+missing))
+    if not groups:return 0
+    end=len(data)-32
+    require(data[-32:-24]==b'VCSLIKE\0' and data[-16:-8]==b'VCSVIRT\0' and
+            struct.unpack_from('<Q',data,len(data)-8)[0]==end and end%16==0,
+            'expected tagged virtual vehicle metadata')
+    table=struct.unpack_from('<Q',data,56)[0]-0x50000000
+    for index,rows in groups.items():
+        kind,size,start=blocks(data)[index]
+        require(kind==74 and start>=96 and start+size<=end and size%4==0,'unexpected hash block')
+        buf=data[start:start+size]
+        for at,values in rows:
+            struct.pack_into('<IIQ',data,at,len(values),len(values),(len(buf)<<20)|(index+1))
+            buf.extend(struct.pack('<%dI'%len(values),*values))
+        require(len(buf)<=65536,'oversize wheel hash block')
+        base=end if end%65536+len(buf)<=65536 else (end+65535)&~65535
+        struct.pack_into('<IQ',data,table+16*index+4,len(buf),0x50000000+base)
+        data[end:end]=bytes(base-end)+buf+bytes(-len(buf)%16)
+        end=len(data)-32
+    struct.pack_into('<Q',data,end+24,end)
+    for (_,_,old),new in zip(lists,recipes(data),strict=True):
+        require([x for x in old.values() if x not in names]==[x for x in new.values() if x not in names],
+                'non-wheel trim changed')
+    return sum(map(len,groups.values()))
 
 def geometry(path,material=None):
     b=path.read_bytes()
@@ -66,7 +105,12 @@ def patch(data,folder,spec):
     if not spec.get('road_wheels',True):return {'status':'disabled'}
     cat=json.loads(Path(__file__).with_name('road_wheels.json').read_text())
     names={int(k,16):v for k,v in cat['models'].items()}
-    src=next((folder/'cars').glob('*.glb'))
+    # A separate trunk or badge extraction can be enumerated before the body.
+    src=folder/'cars'/(spec['source']+'.glb')
+    if not src.exists():
+        candidates=[f for f in (folder/'cars').glob('*.glb') if '.' not in f.stem]
+        if len(candidates)!=1:return {'status':'ambiguous source'}
+        src=candidates[0]
     rim=geometry(src,'Rim')
     tyre=geometry(src,'Tyre')
     if rim is None or tyre is None:return {'status':'source unavailable'}
@@ -78,12 +122,35 @@ def patch(data,folder,spec):
         # Prefer similar open area and number of repeated spokes over a solid disc.
         power=lambda x: np.linalg.norm(x[:,3:21],axis=0)
         a,b=power(sig),power(other)
+        # Strong spoke fundamentals should outweigh a marginally closer
+        # open-area match. Avoid mistaking split-spoke harmonics for density.
+        def fundamental(s):
+            peak=np.argmax(s)
+            half=(peak+3)//2-3
+            if (peak+3)%2==0 and half>=0 and s[half]>.54*s[peak]:return half
+            return peak
+        mismatch=fundamental(a)!=fundamental(b)
+        penalty=.34 if a.max()>.12 and b.max()>.12 else .16
         return float(np.linalg.norm(sig-other)+.65*np.linalg.norm(sig[:,0]-other[:,0])
-                     +.16*(a.argmax()!=b.argmax())+.3*np.linalg.norm(a-b))
+                     +penalty*mismatch+.3*np.linalg.norm(a-b))
     score,model=min((distance(feature),name) for name,feature in cat['features'].items())
-    tire='tyre_lowpro_001' if ratio>=.705 else 'tyre_car_001'
+    # The converted rim is normalized to ~73% even on a 60-series tire.
+    # Prefer the stock axle specifications over this synthetic sidewall.
+    settings=json.loads(Path(__file__).with_name('drive_profiles.json').read_text()).get(spec['model'],{})
+    dimensions=spec.get('tires') or settings.get('tires',{})
+    sizes={}
+    for axle in ('front','rear'):
+        match=re.fullmatch(r'(\d{3})/(\d{2})\s*R(\d{2})',str(dimensions.get(axle,'')).upper())
+        if not match:continue
+        width,aspect,inches=map(int,match.groups())
+        if 125<=width<=425 and 20<=aspect<=85 and 12<=inches<=26:
+            sizes[axle]=dict(width=width,aspect=aspect,inches=inches,diameter_mm=round(inches*25.4+width*aspect*.02,1))
+    low=ratio>=.705
+    if len(sizes)==2:low=max(v['aspect'] for v in sizes.values())<=45
+    tire='tyre_lowpro_001' if low else 'tyre_car_001'
     choices={'rim':next(k for k,v in names.items() if v==model),'tyre':0xe00aa295 if tire=='tyre_lowpro_001' else 0x56544852}
     require(names[choices['tyre']]==tire,'unrecognized road tyre')
+    filled=complete(data,names,choices)
     before=list(recipes(data))
     edits={};partial=0
     for row in before:
@@ -93,4 +160,4 @@ def patch(data,folder,spec):
     for pos,val in edits.items():struct.pack_into('<I',data,pos,val)
     after=list(recipes(data))
     require(len(before)==len(after) and all(b=={k:edits.get(k,v) for k,v in a.items()} for a,b in zip(before,after)),'wheel verification failed')
-    return dict(status='matched' if edits and not partial else 'partial' if edits else 'no wheel slots',rim=model,tyre=tire,ratio=round(ratio,3),distance=round(score,3),recipes=len(before),partial=partial,slots=len(edits))
+    return dict(status='matched' if edits and not partial else 'partial' if edits else 'no wheel slots',rim=model,tyre=tire,stock_sizes=sizes,ratio=round(ratio,3),distance=round(score,3),recipes=len(before),completed=filled,partial=partial,slots=len(edits))

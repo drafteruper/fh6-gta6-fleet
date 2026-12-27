@@ -16,7 +16,9 @@ def screen(spec):
         cfg['donor']='cheetah2'
         cfg['popup']=True
         return cfg
-    if donor=='banshee' and cfg.get('side_hinge'):cfg['donor']='vitello'
+    # Vitello derivatives fail the runtime vehicle lookup on the 55-car build.
+    if donor=='vitello' or (donor=='banshee' and cfg.get('side_hinge')):
+        cfg['donor']='tempesta'
     if donor=='vamos' and not cfg.get('classic_wheels'):cfg['donor']='penumbra'
     if donor=='infernus2' and cfg.get('side_hinge') and not cfg.get('vertical_doors'):
         cfg['donor']='penumbraff'
@@ -36,6 +38,10 @@ def seating(detail,report,cfg):
         seat=np.array(anchors[joint],float)
         reach=anchors['steeringwheel'][1]-seat[1]
         dy=float(np.clip(reach-270,-110,0)) if 100<reach<235 else 0.
+        if 440<reach<650:
+            forward=min(95.,reach-420)
+            headroom=clearance(roof,seat+[0,forward,0]) if len(roof) else None
+            if headroom is not None and headroom>=825:dy=float(forward)
         dx=-np.sign(seat[0])*24 if 180<abs(seat[0])<300 and dy else 0.
         h=clearance(roof,seat+[dx,dy,0]) if len(roof) else None
         dz=max(-55,min(0,h-(865 if dx else 820))) if h and 730<h<920 else 0

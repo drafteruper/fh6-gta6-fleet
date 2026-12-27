@@ -66,10 +66,11 @@ def build(spec,folder):
         import steering
         steering.bind(split,scene)
         from lid_fit import bind_lids
-        bind_lids(split,scene)
         if spec.get('popup'):
             import popup
             popup.bind(work,split,scene,tunnel.find_fh6_zip(spec['source']))
+        # Isolate the popup islands before converting source lid names to donor joints.
+        bind_lids(split,scene)
         door_names={'door_'+side+'_'+end for side in ('dside','pside') for end in ('f','r')}
         if spec.get('require_four_doors') or door_names.issubset(split['source_anchors']):
             for finish in ('paint','glass'):
@@ -135,6 +136,17 @@ def process(spec,src,report,folder):
             door_checks[key]=dict(source=anchor,side_pivot=proposed)
             if spec.get('side_hinge'):report['source_anchors'][key]=proposed
             else:report.setdefault('issues',[]).append(key+' check donor opening axis')
+    if spec.get('side_hinge'):
+        # Prevent one raised hinge remaining when only one side passed the
+        # beltline test. Require a mirrored pair of painted door panels.
+        for key,data in list(door_checks.items()):
+            mate=key.replace('dside','pside') if 'dside' in key else key.replace('pside','dside')
+            if mate in door_checks or mate not in report['source_anchors']:continue
+            mirror=np.array(data['side_pivot'])*[-1,1,1]
+            panels=[read(f)[1]['POSITION'][:,[0,2,1]]*[1000,-1000,1000] for f in detail.glob(mate+'*paint.glb')]
+            if panels and np.linalg.norm(np.vstack(panels)-mirror,axis=1).min()<100:
+                door_checks[mate]=dict(source=report['source_anchors'][mate],side_pivot=mirror.tolist())
+                report['source_anchors'][mate]=mirror.tolist()
     from fleet_fit import seating
     seating(detail,report,spec)
     rig=fit_package(src,target,report,spec)

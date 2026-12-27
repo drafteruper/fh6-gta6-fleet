@@ -65,7 +65,7 @@ def main():
         local=20*1024**3
         if shutil.disk_usage(cache).free<local or shutil.disk_usage(larp).free<reserve+(local if cache.drive==larp.drive else 0):
             sys.exit(f'Allow 20 GiB for building and approximately {reserve/1024**3:.1f} GiB for the mod archives.')
-        message=(f'Build 50 cars locally and install to {mods}?\n\nThis downloads tools, rebuilds mod archives and replaces VImenu and garage data. '
+        message=(f'Build 55 cars locally and install to {mods}?\n\nThis downloads tools, rebuilds mod archives and replaces VImenu and garage data. '
                  'Back up mods, saves and UI first. Experimental offline build. Driving crashes are under investigation.')
         if ctypes.windll.user32.MessageBoxW(None,message,'Fleet 50',0x134)!=6:sys.exit('Cancelled.')
     runtime.prepare()

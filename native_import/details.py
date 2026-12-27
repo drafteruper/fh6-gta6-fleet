@@ -121,8 +121,22 @@ def anchors(rig,report,profile):
     result={}
     targets=dict(report.get('anchors',{}))
     targets.update({n:v for n,v in report.get('source_anchors',{}).items() if n.startswith('door_')})
-    if 'boot' in rig.names and 'boot' in report.get('source_anchors',{}):targets['boot']=report['source_anchors']['boot']
+    if not report.get('swapped_lids') and 'boot' in rig.names and 'boot' in report.get('source_anchors',{}):targets['boot']=report['source_anchors']['boot']
     targets.update(report.get("lid_targets",{}))
+    # Allow long donor-to-source travel only for a complete mirrored pair of pods.
+    pod_keys=['headlightcase_lf','headlightcase_rf','headlight_l','headlight_r']
+    long_pods=False
+    if profile.get('popup') and all(k in targets and k in rig.names for k in pod_keys):
+        p=np.asarray([profile.get('anchor_mm',{}).get(k,targets[k]) for k in pod_keys],float)
+        if p.shape==(4,3) and np.isfinite(p).all():
+            offset=p-np.array([rig.position(k) for k in pod_keys])
+            rel=p[2:]-p[:2]
+            long_pods=(np.max(abs(p[::2]*[-1,1,1]-p[1::2]))<15 and
+                       np.all(p[::2,0]<-250) and np.all(p[:,1]>1100) and
+                       np.max(abs(offset[:,0]))<220 and np.max(abs(offset[:,2]))<240 and
+                       np.max(abs(offset[:,1]))<=620 and np.all((rel[:,1]>40)&(rel[:,1]<360)) and
+                       np.all((rel[:,2]<0)&(rel[:,2]>-260)) and np.max(abs(rel[:,0]))<110)
+
     for name,value in sorted(targets.items(),key=lambda item:rig.names.index(item[0]) if item[0] in rig.names else len(rig.names)):
         if name not in rig.names:continue
         old=rig.position(name)
@@ -147,10 +161,11 @@ def anchors(rig,report,profile):
         if profile.get("side_hinge") and name.startswith("door_"):limit=445
         if profile.get("popup") and name in ("headlightcase_lf","headlightcase_rf"):limit=500
         if profile.get("popup") and name in ("headlight_l","headlight_r"):limit=450
+        if long_pods and name in pod_keys:limit=620
         if max(abs(target-old))>limit and name not in report.get("lid_targets",{}):
             result[name]=['review',old.tolist(),target.tolist()]
             continue
-        result[name]=[name,old.tolist(),target.tolist()]
+        result[name]=['paired_popup' if long_pods and name in pod_keys else name,old.tolist(),target.tolist()]
     if 'plate_r' in result and result['plate_r'][0]!='review':
         center=np.array(result['plate_r'][2])
         for name in ['platelight','platelight1']:

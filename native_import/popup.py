@@ -94,7 +94,9 @@ def split_optics(report,hits):
         for side,(shell,pivot) in hits.items():
             low,high=shell.min((0,1)),shell.max((0,1))
             # Exclude bumper lenses in front of the lid and body panels crossing it.
-            low[2]-=38
+            # Deep round lamps can extend well below the closed lid.
+            # Limit by lid width and keep the existing fore/aft bumper exclusion.
+            low[2]-=min(110,max(38,.39*(high[0]-low[0])))
             near=((centers>=low-4)&(centers<=high+4)).all(1)
             take=np.zeros(len(i),bool)
             for k in np.unique(ids[near]):

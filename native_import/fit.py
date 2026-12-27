@@ -54,7 +54,12 @@ class Rig:
         return self.world[self.index(name),3,:3]*1000
     def move(self,name,delta,kind):
         delta=np.asarray(delta,dtype=float)
-        if kind=='cross_cabin':
+        if kind=='paired_popup':
+            require(name in ('headlightcase_lf','headlightcase_rf','headlight_l','headlight_r')
+                    and delta.shape==(3,) and np.isfinite(delta).all() and np.all(abs(delta)<=[220,620,240]),
+                    'invalid paired lamp travel')
+            kind='anchor'
+        elif kind=='cross_cabin':
             require(name in ('seat_dside_f','seat_pside_f','steeringwheel') and delta.shape==(3,) and
                     200<abs(delta[0])<=1200 and max(abs(delta[1:]))==0,'invalid cabin side change')
         else:
@@ -92,6 +97,14 @@ class Rig:
             if j in changed:
                 self.inv[j,3,:3]-=shift@self.inv[j,:3,:3]
                 self.world[j,3,:3]+=shift
+        if kind=='panel':
+            # Re-pivot only. Leave the closed mesh, struts, latch, storage
+            # attachments and plate in world space at rest, still parented.
+            for j,parent in enumerate(self.parents):
+                if parent!=i:continue
+                before=self.position(self.names[j])-delta
+                self._move(self.names[j],-delta,'anchor')
+                require(np.linalg.norm(self.position(self.names[j])-before)<.1,'panel child drift')
         return self.names[i]
 
 def seat_height_on_base(rig,joint,delta):
@@ -168,6 +181,16 @@ def fit_package(src,dest,split,cfg):
             if cfg.get('auto_cabin',True) and not cfg.get('direct_seat') and not cfg.get('seat_forward_mm'):
                 offset=np.clip(offset,-449,449)
             kind='steer' if joint=='steeringwheel' else 'seat'
+            if (joint in ('seat_dside_f','seat_pside_f') and cfg.get('auto_cabin',True)
+                and not cfg.get('direct_seat') and not cfg.get('bounded_seats') and not cfg.get('seat_forward_mm')
+                and joint in split.get('source_anchors',{}) and 'steeringwheel' in split['source_anchors']
+                and offset[1]>=444 and split['source_anchors']['steeringwheel'][1]-before[1]-offset[1]>520):
+                # Use the existing long-travel seat path only when the donor
+                # clamp leaves the driver beyond reach of the source wheel.
+                target_y=min(before[1]+540,split['source_anchors'][joint][1],split['source_anchors']['steeringwheel'][1]-420)
+                if target_y>before[1]+offset[1]:
+                    offset[1]=target_y-before[1]
+                    kind='seat_forward'
             if joint in ('seat_dside_f','seat_pside_f') and cfg.get('seat_forward_mm'):
                 forward=cfg['seat_forward_mm']
                 require(0<forward<=95 and joint in split['source_anchors'] and max(abs(offset))<=450,'unsafe seat correction')
@@ -196,9 +219,9 @@ def fit_package(src,dest,split,cfg):
         for joint,(kind,before,goal) in anchors(rig,split,cfg).items():
             if split.get('source_plate') and name!='supra_gr' and joint in ('plate_r','platelight','platelight1'):continue
             if kind=='review':
-                split.setdefault('issues',[]).append(joint+' shift >350 mm, kept donor position')
+                split.setdefault('issues',[]).append(joint+' exceeds anchor travel limit, kept donor position')
                 continue
-            root=rig.move(joint,np.array(goal)-rig.position(joint),'panel' if joint in split.get('lid_targets',{}) else 'anchor')
+            root=rig.move(joint,np.array(goal)-rig.position(joint),'panel' if joint in split.get('lid_targets',{}) else ('paired_popup' if kind=='paired_popup' else 'anchor'))
             report[joint]=[root,before,goal]
         if split.get('source_plate') and name!='supra_gr' and 'plate_r' in rig.names:
             from source_plate import fit_plate

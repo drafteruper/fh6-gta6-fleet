@@ -34,7 +34,7 @@ def prepare():
         os.environ['VICERPF_NAMES']=str(folder/'data/names.txt')
         for name in ('gta6ts-core.exe','vicerpf_mods.dll'):
             (tools/name).write_bytes(z.read('tools/'+name))
-    for name,sha in [('VImenu.asi','9a60510b9497df1641d13a9406a2955eae954f7e517c174d55f096d6dcaf137a'),
+    for name,sha in [('VImenu.asi','d10e4de0b3c72039016f13b5ce31f32d5119182b7c4d929f8ae662b66e22dd01'),
                      ('vicerpf.exe','aeafa344145b9665879eec8e85bf56a336607cb95d8a1953a274d40cc5d3fc53')]:
         src=Path(__file__).parent/'bin'/name
         if not src.exists() or digest(src)!=sha:raise ValueError('Use the complete Fleet50 Windows release ZIP. Missing or changed '+name)

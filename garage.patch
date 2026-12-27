@@ -1,6 +1,9 @@
+diff --git a/src/drive_profiles.inc b/src/drive_profiles.inc
+new file mode 100644
+index 0000000..c52475e
 --- /dev/null
 +++ b/src/drive_profiles.inc
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,55 @@
 +    {vise::game::model_hash64("nsx_type_s"), 1.253f, 21.5f},
 +    {vise::game::model_hash64("porsche_992"), 1.158f, 21.3f},
 +    {vise::game::model_hash64("avent"), 1.322f, 27.8f},
@@ -51,16 +54,41 @@
 +    {vise::game::model_hash64("supra92"), 1.178f, 22.8f},
 +    {vise::game::model_hash64("mc12"), 1.216f, 29.6f},
 +    {vise::game::model_hash64("r8"), 1.275f, 27.6f},
++    {vise::game::model_hash64("eclips"), 1.025f, 7.0f},
++    {vise::game::model_hash64("miata"), 1.025f, 0.0f},
++    {vise::game::model_hash64("m3_e46"), 1.104f, 12.7f},
++    {vise::game::model_hash64("c63_amg"), 1.137f, 17.7f},
++    {vise::game::model_hash64("evo8_mr"), 1.109f, 10.3f},
+diff --git a/src/dxgi_hook.cpp b/src/dxgi_hook.cpp
+index 6328a1d..43570b2 100644
 --- a/src/dxgi_hook.cpp
 +++ b/src/dxgi_hook.cpp
-@@ -632,5 +632,16 @@
+@@ -215,6 +215,7 @@ void SetMenuOpen(bool open) {
+     if (g_menuOpen != open) {
+         Input::ResetMenuState();
+     }
++    if(!open && g_menuOpen) Menu::LeaveInspection();
+     g_menuOpen = open;
+     Input::SetUiOpen(open);
+ }
+@@ -631,7 +632,27 @@ void OnPresent(IDXGISwapChain* pSwapChain, UINT Flags) {
+         const bool focused = IsGameFocused();
          const bool textInputActive =
              g_menuOpen && ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput;
 -        PollMenuToggle(focused, textInputActive);
 +        static bool garageWasDown=false;
 +        const bool tapped=Input::GarageTapped();
 +        const bool garageDown=focused && (tapped || Input::RealKeyDown(VK_OEM_5) || Input::RealKeyDown(VK_OEM_102));
-+        if(garageDown && !garageWasDown && !textInputActive){
++        static bool labHeld=false;
++        const bool labTap=Input::LabTapped();
++        const bool down=focused && (labTap || Input::RealKeyDown(VK_OEM_6));
++        const bool labPress=down&&!labHeld&&!textInputActive;
++        labHeld=down;
++        if(labPress){
++            if(Menu::labOpen)SetMenuOpen(false);
++            else if(Menu::OpenLab()){Menu::garageOpen=false;SetMenuOpen(true);}
++        } else if(garageDown && !garageWasDown && !textInputActive){
++            if(Menu::labOpen)Menu::LeaveInspection();
 +            Menu::garageOpen=!(g_menuOpen && Menu::garageOpen);
 +            if(Menu::garageOpen)Menu::resetGarageSort=true;
 +            SetMenuOpen(Menu::garageOpen);
@@ -71,42 +99,62 @@
 +        if (!g_menuOpen) Menu::garageOpen=false;
          // Ctrl+Shift+N flips free-fly while the menu is closed; the sticks / keys feed it only then.
          if (g_noclipHotkey.Update(
+                 focused && vicesuite::ChordDown(g_config.controls.keyNoclip, static_cast<unsigned>(g_config.controls.noclipMods)),
+diff --git a/src/input.cpp b/src/input.cpp
+index 3b7b275..cf7af02 100644
 --- a/src/input.cpp
 +++ b/src/input.cpp
-@@ -43,4 +43,5 @@
+@@ -42,6 +42,7 @@ std::atomic<uint32_t> g_heldBack{ 0 };
+ // start and end between two polls, and polling alone would lose it.
  constexpr uint32_t kTapKeys[] = { VK_UP,      VK_DOWN,   VK_LEFT,   VK_RIGHT,  VK_NUMPAD4, VK_NUMPAD6, VK_RETURN,
                                    VK_ESCAPE,  VK_BACK,   VK_NUMPAD0, VK_DELETE, 'Q',        'E',        VK_F3 };
-+std::atomic<bool> g_garageTap{false};
++std::atomic<bool> g_garageTap{false},g_labTap{false};
  std::atomic<uint32_t> g_taps{ 0 };
  
-@@ -378,4 +379,5 @@
+ int TapBit(uint32_t vk) {
+@@ -377,6 +378,8 @@ LRESULT CALLBACK hkWndProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
+     if (g_shutdown.load(std::memory_order_relaxed)) {
          return CallOriginal(h, msg, w, l);
      }
++    if(msg==WM_KEYDOWN && w==VK_OEM_6 && !(l & (1<<30)))g_labTap.store(true);
 +    if(msg==WM_KEYDOWN && (w==VK_OEM_5 || w==VK_OEM_102) && !(l & (1<<30)))g_garageTap.store(true);
      // Our hotkeys never reach the game. Key-ups always do (see below).
      if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) &&
-@@ -537,4 +539,5 @@
+         ToggleKeyActive(g_hkMenuVk.load(), static_cast<uint32_t>(w), RealKeyDown(VK_MENU))) {
+@@ -536,6 +539,8 @@ void DrainUiMessages(UiMessageFn handler) {
+     }
  }
  
++bool LabTapped(){return g_labTap.exchange(false);}
 +bool GarageTapped(){return g_garageTap.exchange(false);}
  bool RealKeyDown(uint32_t vk) {
      // Straight from win32u: unfiltered even when another mod's GetAsyncKeyState detour sits in front of ours.
+     return vicesuite::RawKeyDown(static_cast<int>(vk));
+diff --git a/src/input.h b/src/input.h
+index f7e47a2..1cd5b98 100644
 --- a/src/input.h
 +++ b/src/input.h
-@@ -322,4 +322,5 @@
+@@ -321,6 +321,8 @@ using UiMessageFn = LRESULT (*)(HWND, UINT, WPARAM, LPARAM);
+ void DrainUiMessages(UiMessageFn handler);
  
  // Physical key state through the GetAsyncKeyState trampoline (never masked).
 +bool GarageTapped();
++bool LabTapped();
  bool RealKeyDown(uint32_t vk);
  
+ // Unconditionally polls hardware keyboard (GetAsyncKeyState trampoline) and XInput slots 0..3
+diff --git a/src/menu.cpp b/src/menu.cpp
+index f17ee91..00e1662 100644
 --- a/src/menu.cpp
 +++ b/src/menu.cpp
-@@ -1,2 +1,4 @@
+@@ -1,3 +1,5 @@
 +#include <sstream>
 +#include <fstream>
  // SPDX-License-Identifier: GPL-3.0-or-later
  #include "menu.h"
-@@ -997,4 +999,282 @@
+ 
+@@ -996,6 +998,410 @@ void TextBox(const char* id, const char* hint, char* buf, size_t size, float x,
+ 
  } // namespace
  
 +
@@ -190,10 +238,101 @@
 +  for(int y=0;y<144;y++)std::memcpy(atlas->TexData->GetPixelsAt(r.x+(i%3)*320,r.y+(i/3)*144+y),row.data()+1280*y,1280);
 + }
 +}
++struct LabUI {
++ bool open=false, automatic=false, all=false, panels=false;
++ int index=0, remaining=0, lastView=-1,retries=0;
++ double next=0,deadline=0;
++ std::vector<std::string> ids;
++} inspection;
++void RequestInspection(){
++ auto& ui=inspection;
++ ui.lastView=-1;ui.deadline=ImGui::GetTime()+25;
++ LogGarage("Lab request "+ui.ids[ui.index]);
++ Send(SandboxCmd::FleetLab,1,ui.panels?1:0,ui.ids[ui.index]);
++}
++void DrawInspection(const MenuInput& nav,const SandboxSnapshot& state){
++ auto& ui=inspection;
++ if(ui.ids.empty()||nav.back){LeaveInspection();return;}
++ const double now=ImGui::GetTime();
++ const auto& name=ui.ids[ui.index];
++ const bool ready=state.labReady&&state.labModel==name&&!state.busy;
++ const char* lights[]={"Low beams","High beams","Tail","Brake","Left","Right"};
++ const char* panels[]={"Front","Hood","Rear","Trunk","Left","Right"};
++ auto labels=ui.panels?panels:lights;
++ if(ready && ui.lastView!=state.labView){
++    ui.lastView=state.labView;ui.next=now+(state.labView==0?2.75:1.85);
++    LogGarage("Lab view "+name+" "+labels[state.labView]+" "+state.status);
++ }
++ ImGui::SetNextWindowPos({20,20},ImGuiCond_Always);
++ ImGui::SetNextWindowBgAlpha(.9f);
++ ImGui::Begin("Fleet Lab",nullptr,ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoCollapse);
++ ImGui::Text("%s   %d / %d   %s",name.c_str(),ui.index+1,int(ui.ids.size()),state.status.c_str());
++ bool leave=false;
++ if(ready){
++    ui.retries=0;ui.deadline=now+3;
++    int view=-1,step=0;
++    for(int i=0;i<6;++i){
++        if(i)ImGui::SameLine();
++        if(i==state.labView)ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(.16f,.52f,.34f,1.f));
++        if(ImGui::Button(labels[i]))view=i;
++        if(i==state.labView)ImGui::PopStyleColor();
++    }
++    if(nav.adjustX)view=(state.labView+nav.adjustX+6)%6;
++    if(ui.ids.size()>1){
++    if(ImGui::Button("Prev car")||nav.navY<0)step=-1;
++    ImGui::SameLine();
++    if(ImGui::Button("Next car")||nav.navY>0)step=1;
++    ImGui::SameLine();
++    }
++    if(ImGui::Button(state.labNight?"Switch to day":"Switch to night")){Send(SandboxCmd::FleetLab,3);ui.automatic=false;}
++    ImGui::SameLine();
++    if(!ui.automatic){ImGui::Checkbox("Include sides",&ui.all);ImGui::SameLine();}
++    if(ImGui::Button(ui.automatic?"Pause":ui.ids.size()>1?"Run fleet":"Cycle views")||(nav.select&&!ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopupId))){
++        ui.automatic=!ui.automatic;
++        if(ui.automatic){ui.remaining=int(ui.ids.size());ui.next=now+1.85;Send(SandboxCmd::FleetLab,2,0);}
++    }
++    if(view>=0||step)ui.automatic=false;
++    if(ui.automatic && now>=ui.next){
++        ui.next=now+1.85;
++        if(state.labView<(ui.all?5:3))view=state.labView+1;
++        else if(--ui.remaining>0)step=1;
++        else {ui.automatic=false;LogGarage("Lab sequence complete");}
++    }
++    if(step){ui.index=(ui.index+int(ui.ids.size())+step)%int(ui.ids.size());RequestInspection();}
++    else if(view>=0)Send(SandboxCmd::FleetLab,2,view);
++    ImGui::SameLine();
++ }else if(now>ui.deadline){
++    if(ui.automatic&&!state.busy&&state.status=="Unknown vehicle model: "+name){
++        if(++ui.retries<3)RequestInspection();
++        else{
++            LogGarage("Lab unavailable "+name);
++            ui.retries=0;
++            if(--ui.remaining>0){ui.index=(ui.index+1)%int(ui.ids.size());RequestInspection();}
++            else ui.automatic=false;
++        }
++    }else ui.automatic=false;
++    if(!ui.automatic)ImGui::TextUnformatted("Stopped. Check the car and clear the area before retrying.");
++ }
++ leave=ImGui::Button("]  Exit lab");
++ if(ui.automatic){ImGui::SameLine();ImGui::Text("%d remaining",ui.remaining);}
++ if(ready&&!ui.automatic){
++   if(ImGui::BeginCombo("##model",name.c_str())){
++     for(int i=0;i<int(ui.ids.size());++i){
++       if(ImGui::Selectable(ui.ids[i].c_str(),i==ui.index)&&i!=ui.index){
++         ui.index=i;RequestInspection();break;
++       }
++     }
++     ImGui::EndCombo();
++   }
++ }
++ ImGui::End();
++ if(leave)LeaveInspection();
++}
 +void DrawGarage(bool* open,const MenuInput& nav){
 + const auto state=MenuBridge::GetSnapshot();
 + static std::string last;
 + if(last!=state.status){LogGarage(state.status);last=state.status;}
++
 + if(nav.back){*open=false;return;}
 + if(nav.tab){garageTab=(garageTab+4+nav.tab)%4;garageIndex=0;}
 + std::vector<int> ids;ids.reserve(garage.size());
@@ -365,7 +504,7 @@
 +  if(keyHint(154,517,60,"Enter","Spawn"))spawn=true;
 +  if(hit(155,655,657,133,28))specs=!specs;
 +  box(655,657,133,27,ink,3);center(655,662,133,16,white,specs?"Show Ratings":"Show Specs");
-+  if(!state.status.empty()&&state.status!="Ready"&&state.status.rfind("Spawned ",0)!=0)center(799,662,410,15,gold,state.status);
++  if(!state.status.empty()&&state.status!="Ready"&&state.status.rfind("Spawned ",0)!=0)center(799,689,440,15,gold,state.status);
 +
 +
 + }
@@ -387,32 +526,119 @@
 +
 +}
 +
++bool OpenLab(){
++ const auto state=MenuBridge::GetSnapshot();
++ if(state.busy||!state.playerValid)return false;
++ inspection={};
++ for(const auto& c:garage)if(c.active)inspection.ids.push_back(c.model);
++ if(inspection.ids.empty())return false;
++ labOpen=inspection.open=true;
++ std::ifstream run(garageLog.parent_path()/L"fleet-lab-autorun.txt");
++ std::string start;
++ if(run>>start){
++    if(start=="@queue"||start=="@panels"){ inspection.panels=start=="@panels";
++        std::vector<std::string> ids;
++        while(run>>start){
++            if(std::find(inspection.ids.begin(),inspection.ids.end(),start)!=inspection.ids.end())
++                ids.push_back(start);
++        }
++        if(!ids.empty()){
++            inspection.ids=std::move(ids);
++            inspection.automatic=true;
++            inspection.remaining=int(inspection.ids.size());
++        }
++    }else
++    for(int i=0;i<int(inspection.ids.size());++i)if(inspection.ids[i]==start){
++        inspection.index=i;inspection.automatic=true;
++        inspection.remaining=int(inspection.ids.size())-i;
++        break;
++    }
++ }
++ RequestInspection();
++ return true;
++}
++void LeaveInspection(){
++ labOpen=false;
++ if(inspection.open){Send(SandboxCmd::FleetLab,0);inspection={};}
++}
  void LoadFonts() {
      ImGuiIO& io = ImGui::GetIO();
-@@ -1023,4 +1303,5 @@
+     io.Fonts->Clear();
+@@ -1022,6 +1428,7 @@ void LoadFonts() {
+     if (!g_script) g_script = add(L"segoesc.ttf", false);
      if (!g_script) g_script = g_body;
      io.FontDefault = g_body;
 +    LoadGarageArt();
  }
  
-@@ -1053,4 +1334,5 @@
+ void ReleaseFonts() {
+@@ -1052,6 +1459,15 @@ void Render(bool* open, Config& config) {
+ 
      const ImGuiIO& io = ImGui::GetIO();
      MenuInput nav = Input::PollMenu(std::clamp(io.DeltaTime, 0.001f, 0.1f), io.WantTextInput);
++    if(labOpen){
++        const auto state=MenuBridge::GetSnapshot();
++        static std::string lastStatus;
++        if(lastStatus!=state.status){LogGarage(state.status);lastStatus=state.status;}
++        DrawInspection(nav,state);
++        if(!labOpen)*open=false;
++        return;
++    }
 +    if(garageOpen){DrawGarage(open,nav); if(!*open)garageOpen=false; return;}
      if (g_capture != Capture::None) {
          if (nav.back) {
+             g_capture = Capture::None;
+@@ -1449,3 +1865,4 @@ void Render(bool* open, Config& config) {
+ }
+ 
+ } // namespace vc::Menu
++
+diff --git a/src/menu.h b/src/menu.h
+index 9104be7..cfc9171 100644
 --- a/src/menu.h
 +++ b/src/menu.h
-@@ -7,4 +7,6 @@
+@@ -6,6 +6,11 @@
+ namespace vc::Menu {
  
  // ImGui font atlas setup (render thread, after ImGui::CreateContext) and release.
 +inline bool garageOpen=false;
++void LeaveInspection();
++bool OpenLab();
++inline bool labOpen=false;
 +inline bool resetGarageSort=true;
  void LoadFonts();
  void ReleaseFonts();
+ 
+diff --git a/src/rage/game_memory.cpp b/src/rage/game_memory.cpp
+index cf70caf..8abe158 100644
+--- a/src/rage/game_memory.cpp
++++ b/src/rage/game_memory.cpp
+@@ -322,7 +322,9 @@ int FindSpawnedVehicle(const vise_host_api_v1* host,
+ 
+     int matches = 0;
+     for (size_t i = 0; i < after.size(); ++i) {
+-        if (after[i] == before.states[i] || (after[i] & raw.mask) == raw.mask) {
++        // Live slots have every low mask bit set. Free-list links can retain
++        // old vehicle data. Compare the entire state to detect slot reuse.
++        if (after[i] == before.states[i] || (after[i] & raw.mask) != raw.mask) {
+             continue;
+         }
+         const uintptr_t entity = raw.storage + i * raw.stride;
+@@ -496,7 +498,7 @@ uint32_t ClosestPaint(const std::vector<PaintItem>& items, uint8_t r, uint8_t g,
+     return inSlot != 0u ? inSlot : search(false);
+ }
+ 
+-// The ped pool marks a live slot with every mask bit set (the vehicle pool marks a free one that way).
++// The ped pool marks a live slot with every mask bit set (as does the vehicle pool).
+ std::vector<NearbyPed> FindNearbyPeds(const vise_host_api_v1* host, uintptr_t imageBase, vise::NativeHandle player,
+                                       vise::Vec3 pos, float maxDist, size_t maxResults) noexcept {
+     std::vector<NearbyPed> out;
+diff --git a/src/sandbox.cpp b/src/sandbox.cpp
+index 2cdcfec..748cf19 100644
 --- a/src/sandbox.cpp
 +++ b/src/sandbox.cpp
-@@ -284,4 +284,20 @@
+@@ -283,13 +283,58 @@ void Sandbox::Tick(const vise_host_api_v1* host,
+     for (const SandboxCommand& cmd : cmds) {
          Run(host, imageBase, cmd);
      }
 +    // Check at entry, then briefly retry for vehicles whose mods arrive later.
@@ -433,7 +659,46 @@
 +    }
      ApplyToggles(host, toggles, dt);
      StepSpawn(host, imageBase, dt);
-@@ -410,5 +426,22 @@
+     StepSeat(host, dt);
++    if(quietOnEntry_ && seated_ && Same(vehicle_,quietCar_)){
++        (void)vise::game::Audio(host).change_entity_radio_station(vehicle_,vise::game::Audio::kRadioOff);
++        quietOnEntry_=false;
++    }
++    // Let the renderer release the scripted view before destroying its camera.
++    if(retiredCam_ && (camDelay_-=dt)<=0.f){
++        vise::game::Camera camera(host);
++        if(camera.does_cam_exist(retiredCam_))camera.destroy_cam(retiredCam_);
++        retiredCam_=0;
++    }
++    if(returnCar_.valid()){
++        returnTime_+=dt;
++        if(!Entity(host,returnCar_).exists())returnCar_={};
++        else if(returnTime_>=.45f){
++            const Entity car(host,returnCar_);
++            if(returnTime_<1.55f && seated_ && Same(vehicle_,returnCar_)){
++                if(!returnMoved_){
++                    car.set_coords_and_heading(returnPos_,returnHeading_,false,false,0.f);
++                    returnMoved_=true;
++                }
++            }else{
++                car.set_has_gravity(true);
++                Vehicle(host,returnCar_).set_gravity(true);
++                (void)car.freeze_entity_position(false);
++                returnCar_={};
++            }
++        }
++    }
++    if(lab_.active) StepLab(host,dt);
+     StepTeleport(host, dt);
+     StepCash(host, imageBase, dt);
+     StepCleanup(host, imageBase, dt);
+-    snap_.busy = spawn_.phase != PendingSpawn::Phase::None || seat_.active || teleport_.active ||
++    snap_.busy = returnCar_.valid() || spawn_.phase != PendingSpawn::Phase::None || seat_.active || teleport_.active ||
+                  cash_.stage != PendingCash::Stage::None || paint_.active;
+     busySec_ = snap_.busy ? busySec_ + dt : 0.0f;
+     if (busySec_ > kStuckWatchdogSec) {
+@@ -409,7 +454,24 @@ void Sandbox::ApplyToggles(const vise_host_api_v1* host, const SandboxToggles& t
+         }
      }
  
 -    const float power = std::clamp(t.vehPowerMult, 1.0f, 10.0f);
@@ -457,7 +722,9 @@
 +    }
      if (poweredVehicle_.valid() && !Same(poweredVehicle_, vehicle_)) {  // the boost stays with the driver
          if (Entity(host, poweredVehicle_).exists()) {
-@@ -421,9 +454,10 @@
+             (void)inv.invoke_void(N::VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE, poweredVehicle_, 1.0f);
+@@ -420,11 +482,12 @@ void Sandbox::ApplyToggles(const vise_host_api_v1* host, const SandboxToggles& t
+     if (vehicle_.valid() && (power > 1.001f || Same(poweredVehicle_, vehicle_))) {
          const Vehicle v(host, vehicle_);
          (void)vise::game::NativeInvoker(host).invoke_void(N::VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE, vehicle_, power);
 -        if (!Same(poweredVehicle_, vehicle_) || std::fabs(power - poweredMult_) > 0.001f) {
@@ -470,12 +737,124 @@
 +        poweredSpeed_ = topPct;
      }
  
-@@ -1407,7 +1441,20 @@
+     // Super jump: the SDK has no SET_SUPER_JUMP_THIS_FRAME, so a jump (IS_PED_JUMPING rising edge, or a
+@@ -815,12 +878,12 @@ void Sandbox::StepCleanup(const vise_host_api_v1* host, uintptr_t imageBase, flo
+     orphan_.pollSec = 0.0f;
+     vise::NativeHandle found{};
+     const int match = rage::mem::FindSpawnedVehicle(host, imageBase, orphan_.before, orphan_.model, orphan_.pos, found);
+-    if (match >= 1 && found.valid() && !Same(found, vehicle_)) {
++    if (match == 1 && found.valid() && !Same(found, vehicle_)) {
+         LogF(host, "sanitizer: %s appeared %.1f s after its spawn timed out; deleted", orphan_.name.c_str(),
+              orphan_.elapsedSec);
+         DeleteVehicle(host, found);
+         orphan_ = {};
+-    } else if (match < 0 || orphan_.elapsedSec > 10.0f) {
++    } else if (match != 0 || orphan_.elapsedSec > 10.0f) {
+         orphan_ = {};
+     }
+ }
+@@ -1054,7 +1117,7 @@ void Sandbox::Run(const vise_host_api_v1* host, uintptr_t imageBase, const Sandb
+                                     cmd.type == SandboxCmd::HotwireVehicle || cmd.type == SandboxCmd::StripTrackers;
+     const bool needsVehicle = cmd.type == SandboxCmd::RepairVehicle || cmd.type == SandboxCmd::WashVehicle ||
+                               cmd.type == SandboxCmd::FlipVehicle || (reachesLastSpawned && !anyVehicle.valid());
+-    const bool worldOnly = cmd.type == SandboxCmd::SetWeather || cmd.type == SandboxCmd::SetClock ||
++    const bool worldOnly = cmd.type == SandboxCmd::FleetLab || cmd.type == SandboxCmd::SetWeather || cmd.type == SandboxCmd::SetClock ||
+                            cmd.type == SandboxCmd::DeleteSpawned || cmd.type == SandboxCmd::ResetStuck ||
+                            cmd.type == SandboxCmd::LightningStrike || cmd.type == SandboxCmd::PendingOpcode ||
+                            cmd.type == SandboxCmd::DismissBodyguards || cmd.type == SandboxCmd::ScanOutfits;
+@@ -1078,7 +1141,56 @@ void Sandbox::Run(const vise_host_api_v1* host, uintptr_t imageBase, const Sandb
+             (void)player.clear_wanted_level();
+             snap_.status = "Wanted level cleared";
+             break;
++        case SandboxCmd::FleetLab:{
++            if(cmd.a==0){CloseLab(host);break;}
++            if(returnCar_.valid()||retiredCam_)break;
++            if(cmd.a==2 && lab_.active){
++                lab_.view=std::clamp(cmd.b,0,5);
++                break;
++            }
++            if(cmd.a==3 && lab_.active){
++                lab_.night=!lab_.night;snap_.labNight=lab_.night;
++                (void)World(host).set_clock_time(lab_.night?23:12,0,0,true);
++                if(frozenMinute_>=0) frozenMinute_=(lab_.night?23:12)*60;
++                break;
++            }
++            if(cmd.a==4 && !lab_.active && seated_ && ped_.valid() && vehicle_.valid()
++               && !seat_.active && spawn_.phase==PendingSpawn::Phase::None && Entity(host,vehicle_).speed()<=.3f){
++                lab_.minute=snap_.clockHour*60+snap_.clockMinute;
++                lab_.active=true;
++                lab_.target=vehicle_;
++                snap_.labModel="Current vehicle";
++                (void)World(host).set_clock_time(23,0,0,true);
++                if(frozenMinute_>=0)frozenMinute_=23*60;
++                break;
++            }
++            if(cmd.a!=1||!ped_.valid()||seat_.active||spawn_.phase!=PendingSpawn::Phase::None)break;
++            if(vehicle_.valid() && Entity(host,vehicle_).speed()>.3f){snap_.status="Stop before inspection";break;}
++            if(!lab_.active){
++                const Entity anchor(host,seated_?vehicle_:ped_);
++                lab_.origin=anchor.coords(true);
++                lab_.heading=anchor.heading_rad();
++                if(!vise::game::is_finite(lab_.origin)||!std::isfinite(lab_.heading))break;
++                if(seated_)lab_.originalVehicle=vehicle_;
++                lab_.staged=true;snap_.labNight=true;
++                lab_.minute=snap_.clockHour*60+snap_.clockMinute;
++                lab_.active=true;
++                (void)World(host).set_clock_time(23,0,0,true);
++                if(frozenMinute_>=0)frozenMinute_=23*60;
++            } else if(snap_.labReady && seated_ && Same(vehicle_,lab_.target)){
++                labOld_=lab_.target;
++                Vehicle(host,labOld_).set_fullbeam(false);
++                (void)vise::game::NativeInvoker(host).invoke_void(N::VEHICLE::SET_VEHICLE_BRAKE_LIGHTS,labOld_,false);
++            } else break;
++            lab_.target={};lab_.age=0;lab_.view=0;
++            lab_.panels=cmd.b==1;
++            if(lab_.panels){lab_.night=snap_.labNight=false;if(frozenMinute_>=0)frozenMinute_=720;}
++            snap_.labReady=false;snap_.labModel=cmd.text;
++            StartSpawn(host,cmd.text);
++            break;
++        }
+         case SandboxCmd::SpawnVehicle:
++            if(lab_.active)break;
+             StartSpawn(host, cmd.text);
+             break;
+         case SandboxCmd::RepairVehicle:
+@@ -1402,13 +1514,52 @@ bool Sandbox::AimSpawn(const vise_host_api_v1* host) noexcept {
+     } else {
+         return false;
+     }
++    if(lab_.staged){
++        if(!lab_.firstPlaced) lab_.direction={fx,fy,0.f};
++        const auto d=lab_.direction;
++        const float gap=lab_.firstPlaced?20.f:0.f;
++        const auto base=lab_.firstPlaced?lab_.pad:lab_.origin;
++        spawn_.pos={base.x+d.x*gap,base.y+d.y*gap,lab_.origin.z+180.f};
++        if(lab_.firstPlaced){
++            spawn_.pos.x+=d.y*10.f;
++            spawn_.pos.y-=d.x*10.f;
++        }
++        // Keep accepted sites reserved even after the script loses a vehicle handle.
++        for(size_t i=0;i<=labSites_.size();++i){
++            bool clear=true;
++            for(const auto& site:labSites_){
++                if(std::hypot(site.x-spawn_.pos.x,site.y-spawn_.pos.y,site.z-spawn_.pos.z)<19.9f){
++                    clear=false;break;
++                }
++            }
++            if(clear)break;
++            if(i==labSites_.size())return false;
++            spawn_.pos.x+=d.y*42.f;
++            spawn_.pos.y-=d.x*42.f;
++        }
++        spawn_.headingRad=std::atan2(-d.x,d.y);
++        return true;
++    }
+     const float ahead = vehicle_.valid() ? kSpawnAheadInVehicle : kSpawnAheadOnFoot;
+     spawn_.pos = { at.x + fx * ahead, at.y + fy * ahead, at.z };
      spawn_.headingRad = std::atan2(-fx, fy);  // the SDK convention: forward = (-sin h, cos h)
      const auto surface = FindSurface(host, spawn_.pos.x, spawn_.pos.y, { at.z + 3.0f });
 -    if (surface && std::fabs(surface->z - at.z) < kSpawnGroundRange) {
 -        spawn_.pos.z = surface->z;
--    }
 +    // Check the road footprint before creating a vehicle. A center probe alone
 +    // accepts ledges, water and raised sidewalks under one axle.
 +    if (!surface || !surface->ground || surface->water || std::fabs(surface->z - at.z) >= kSpawnGroundRange)
@@ -489,32 +868,243 @@
 +            if (corner->z < low) low = corner->z;
 +            if (corner->z > high) high = corner->z;
 +        }
-+    }
+     }
 +    if (high - low > 0.65f) return false;
 +    spawn_.pos.z = high;
      spawn_.pos.z += 0.5f;
      LogF(host,
-@@ -1470,5 +1517,5 @@
+          "spawn: aim from %s at (%.2f, %.2f, %.2f): GET_ENTITY_HEADING=%.3f rot.z=%.3f forward=(%.3f, %.3f, %.3f) "
+@@ -1418,6 +1569,116 @@ bool Sandbox::AimSpawn(const vise_host_api_v1* host) noexcept {
+     return true;
+ }
+ 
++void Sandbox::CloseLab(const vise_host_api_v1* host) noexcept {
++    if(!lab_.active)return;
++    vise::game::Camera camera(host);
++    if(lab_.cam){
++        if(snap_.labReady || lab_.firstPlaced)camera.render_script_cams(false);
++        retiredCam_=lab_.cam;camDelay_=.30f;
++    }
++    if(lab_.target.valid() && Entity(host,lab_.target).exists()){
++        Vehicle(host,lab_.target).set_fullbeam(false);
++        (void)vise::game::NativeInvoker(host).invoke_void(N::VEHICLE::SET_VEHICLE_BRAKE_LIGHTS,lab_.target,false);
++    }
++    if(lab_.minute>=0 && lab_.minute<1440){
++        (void)World(host).set_clock_time(lab_.minute/60,lab_.minute%60,0,true);
++        if(frozenMinute_>=0)frozenMinute_=lab_.minute;
++    }
++    if(spawn_.phase!=PendingSpawn::Phase::None){
++        (void)World(host).release_model(spawn_.model);
++        spawn_={};
++    }
++    if(seat_.active)EndSeat(host);
++    for(auto h:{labOld_,lab_.target}){
++        if(!lab_.staged||!h.valid()||!Entity(host,h).exists())continue;
++        // Keep the driver seated. Ejecting and deleting the active vehicle
++        // during the camera transition can invalidate game tasks.
++        if(Same(h,vehicle_) && seated_ && ped_.valid()){
++            returnCar_=h;returnPos_=lab_.origin;
++            returnPos_.z+=lab_.originalVehicle.valid()?3.f:.85f;
++            returnHeading_=lab_.heading;returnTime_=0.f;returnMoved_=false;
++            continue;
++        }
++        if(!Same(h,vehicle_))DeleteVehicle(host,h);
++    }
++    if(lab_.staged&&ped_.valid()&&!vehicle_.valid()&&lab_.firstPlaced)
++        Entity(host,ped_).set_coords_and_heading(lab_.origin,lab_.heading,false,false,0.f);
++    lab_={};labOld_={};snap_.labReady=false;snap_.labModel.clear();
++}
++void Sandbox::StepLab(const vise_host_api_v1* host,float dt) noexcept {
++    lab_.age+=dt;
++    if(!ped_.valid() || lab_.age>300.f){CloseLab(host);return;}
++    if(spawn_.phase!=PendingSpawn::Phase::None||seat_.active)return;
++    if(!lab_.target.valid()||!seated_||!Same(vehicle_,lab_.target)){
++        CloseLab(host);return;
++    }
++    const Entity car(host,vehicle_);
++    if(!lab_.staged&&car.speed()>1.f){snap_.status="Inspection stopped - vehicle moving";CloseLab(host);return;}
++    const auto p=car.coords(true),f=car.forward();
++    const float len=std::hypot(f.x,f.y);
++    if(!vise::game::is_finite(p)||!vise::game::is_finite(f)||len<.5f){CloseLab(host);return;}
++    if(!snap_.labReady){
++        if(labOld_.valid()&&!Same(labOld_,vehicle_)&&Entity(host,labOld_).exists()){
++            Vehicle(host,labOld_).set_engine_on(false,true,false);
++            DeleteVehicle(host,labOld_);
++        }
++        labOld_={};
++        if(lab_.staged){
++            car.set_has_gravity(false);
++            Vehicle(host,vehicle_).set_gravity(false);
++            car.freeze_entity_position(true);
++            World(host).set_clock_time(lab_.night?23:12,0,0,true);
++        }
++        Vehicle(host,vehicle_).set_engine_on(true,true,false);
++        (void)vise::game::Audio(host).change_entity_radio_station(vehicle_,vise::game::Audio::kRadioOff);
++    }
++    const int v=lab_.view;
++    float ahead[]={5.f,5.f,-5.f,-5.f,0.f,0.f};
++    float side[]={0,0,0,0,-7.f,7.f};
++    const bool panel=lab_.panels&&v<4;
++    if(panel){
++        ahead[v]=(v<2?1.f:-1.f)*(v%2?4.5f:4.1f);
++        if(v%2)side[v]=3.2f;
++    }
++    const float x=(ahead[v]*f.x+side[v]*f.y)/len,y=(ahead[v]*f.y-side[v]*f.x)/len;
++    vise::game::Camera camera(host);
++    if(!lab_.cam)lab_.cam=camera.create_camera("DEFAULT_SCRIPTED_CAMERA",false);
++    if(!lab_.cam)lab_.cam=camera.create_camera(vise::game::Camera::kCamDefaultAnimated,false);
++    if(!lab_.cam||!camera.does_cam_exist(lab_.cam)||
++       !camera.set_coord(lab_.cam,{p.x+x,p.y+y,p.z+(panel?(v%2?1.65f:.72f):.47f)})||
++       !camera.set_rot(lab_.cam,{panel?-.22f:-.07f,0.f,std::atan2(x,-y)})||
++       !camera.set_fov(lab_.cam,34.f)||
++       (!snap_.labReady && (!camera.set_active(lab_.cam,true)||!camera.render_script_cams(true)))){
++        snap_.status="Inspection camera unavailable";CloseLab(host);return;
++    }
++    // The streamed vehicle replaces the placeholder after the first command.
++    // Keep the selected front mode applied while inspecting the headlights.
++    if(panel){
++        if(!snap_.labReady||v!=snap_.labView){
++            auto inv=vise::game::NativeInvoker(host);
++            Vehicle(host,vehicle_).set_lights(1);
++            if(v==1||v==3)inv.invoke_void(N::VEHICLE::SET_VEHICLE_DOOR_OPEN,vehicle_,v==1?4:5,false,false);
++            else if(v==2)inv.invoke_void(N::VEHICLE::SET_VEHICLE_DOOR_SHUT,vehicle_,4,true);
++            snap_.status="Inspection active";
++        }
++        snap_.labReady=true;snap_.labView=v;return;
++    }
++    if(v<=1 && snap_.labReady && snap_.labView==v){
++        const Vehicle live(host,vehicle_);
++        live.set_lights(2);
++        live.set_fullbeam(v==1);
++    }
++    if(v==3 && snap_.labReady && snap_.labView==3)
++        (void)vise::game::NativeInvoker(host).invoke_void(N::VEHICLE::SET_VEHICLE_BRAKE_LIGHTS,vehicle_,true);
++    if(!snap_.labReady||v!=snap_.labView){
++        const Vehicle veh(host,vehicle_);
++        const bool ok=veh.set_lights(2)&&veh.set_fullbeam(v==1)&&
++            vise::game::NativeInvoker(host).invoke_void(N::VEHICLE::SET_VEHICLE_BRAKE_LIGHTS,vehicle_,v==3);
++        snap_.status=ok?"Inspection active":"Lamp command unavailable";
++    }
++    snap_.labReady=true;snap_.labView=v;
++}
++
+ void Sandbox::StartSpawn(const vise_host_api_v1* host, const std::string& rawName) noexcept {
+     const std::string name = Trim(rawName);
+     if (spawn_.phase != PendingSpawn::Phase::None) {
+@@ -1469,7 +1730,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
+             orphan_.pos = spawn_.pos;
              orphan_.before = spawn_.before;
          }
 -        finish("Vehicle spawn timed out: " + spawn_.name);
 +        finish((spawn_.phase == PendingSpawn::Phase::WaitPool ? "Check nearby, spawn unconfirmed: " : "Model loading timed out: ") + spawn_.name);
          return;
      }
-@@ -1483,5 +1530,5 @@
+     if (spawn_.pollSec < kSpawnPollSec) {
+@@ -1482,7 +1743,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
+             return;
          }
          if (!AimSpawn(host)) {  // now, not at the request: the player moves while the model streams in
 -            finish("Player position unavailable");
 +            finish("Move to clear, level ground");
              return;
          }
-@@ -1845,2 +1892,3 @@
+         if (!rage::mem::SnapshotVehiclePool(imageBase, spawn_.before)) {
+@@ -1497,6 +1758,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
+             finish("Vehicle spawn rejected (status " + std::to_string(status) + ")");
+             return;
+         }
++        if(lab_.staged)labSites_.push_back(spawn_.pos);
+         spawn_.phase = PendingSpawn::Phase::WaitPool;
+         LogF(host, "spawn: create request for %s accepted by the engine", spawn_.name.c_str());
+         snap_.status = "Spawning " + spawn_.name + "...";
+@@ -1526,17 +1788,27 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
+          Id(found), got.x, got.y, got.z, car.heading_rad(), spawn_.pos.x, spawn_.pos.y, spawn_.pos.z,
+          std::hypot(got.x - spawn_.pos.x, got.y - spawn_.pos.y, got.z - spawn_.pos.z));
+     (void)car.set_coords_and_heading(spawn_.pos, spawn_.headingRad, false, false, 0.0f);
+-    (void)Vehicle(host, found).set_on_ground_properly();
++    if(lab_.staged){
++        car.set_has_gravity(false);
++        Vehicle(host,found).set_gravity(false);
++        car.freeze_entity_position(true);
++    }else (void)Vehicle(host, found).set_on_ground_properly();
++    quietCar_=found;quietOnEntry_=true;
++    (void)vise::game::Audio(host).change_entity_radio_station(found,vise::game::Audio::kRadioOff);
+     const vise::Vec3 fixedAt = car.coords(true);
+     LogF(host, "spawn: vehicle moved to (%.2f, %.2f, %.2f) heading=%.3f rot.z=%.3f", fixedAt.x, fixedAt.y, fixedAt.z,
+          car.heading_rad(), car.rotation_rad().z);
+     const vise::NativeHandle previous = (applied_.despawnPrevious && lastSpawned_.valid() && !Same(lastSpawned_, found))
+                                             ? lastSpawned_
+                                             : vise::NativeHandle{};
+-    if (ped_.valid() && applied_.spawnInside && Entity(host, found).exists()) {
++    if(lab_.active){
++        lab_.pad=spawn_.pos;lab_.firstPlaced=true;
++        lab_.target=found;
++        SeatPlayerIn(host,found,{}); // only retire the old test vehicle after seating succeeds
++    } else if (ped_.valid() && applied_.spawnInside && Entity(host, found).exists()) {
+         SeatPlayerIn(host, found, previous);
+     } else {
+-        DeleteVehicle(host, previous);
++        if (!Same(previous, vehicle_)) DeleteVehicle(host, previous);
+     }
+     lastSpawned_ = found;
+     for (const vise::NativeHandle old : spawned_.Add(found, ped_.valid() && seated_ ? vehicle_ : vise::NativeHandle{})) {
+@@ -1844,3 +2116,4 @@ void Sandbox::FinishTeleport(const vise_host_api_v1* host, float z, bool onWater
+ }
  
  } // namespace vc
 +
+diff --git a/src/sandbox.h b/src/sandbox.h
+index ae67773..00d1532 100644
 --- a/src/sandbox.h
 +++ b/src/sandbox.h
-@@ -377,8 +377,10 @@
+@@ -106,6 +106,7 @@ enum class SandboxCmd : uint8_t {
+     HealArmour,
+     ClearWanted,
+     SpawnVehicle,
++    FleetLab,
+     RepairVehicle,
+     WashVehicle,
+     PaintVehicle,
+@@ -218,6 +219,9 @@ struct SandboxCommand {
+ };
+ 
+ struct SandboxSnapshot {
++    bool labReady=false,labNight=true;
++    int labView=0;
++    std::string labModel;
+     bool playerValid = false;
+     bool inVehicle = false;
+     bool waypointActive = false;
+@@ -283,6 +287,27 @@ public:
+                       vise::NativeHandle previous = {}) noexcept;
+ 
+ private:
++    // A failed spawn or a new pass must not recycle an earlier car's location.
++    std::vector<vise::Vec3> labSites_;
++    struct Inspection {
++        bool active=false, night=true, firstPlaced=false, panels=false;
++        int minute=0, cam=0, view=0;
++        vise::NativeHandle target{};
++        vise::Vec3 pad{},origin{},direction{};
++        vise::NativeHandle originalVehicle{};
++        float heading=0;
++        bool staged=false;
++        float age=0;
++    } lab_;
++    vise::NativeHandle labOld_{},quietCar_{},returnCar_{};
++    bool returnMoved_=false;
++    int retiredCam_=0;
++    float camDelay_=0;
++    vise::Vec3 returnPos_{};
++    float returnHeading_=0,returnTime_=0;
++    bool quietOnEntry_=false;
++    void CloseLab(const vise_host_api_v1* host) noexcept;
++    void StepLab(const vise_host_api_v1* host,float dt) noexcept;
+     struct PendingSpawn {
+         enum class Phase : uint8_t { None, WaitModel, WaitPool } phase = Phase::None;
+         std::string name;
+@@ -376,10 +401,12 @@ private:
+ 
      SandboxToggles applied_{};
      vise::NativeHandle ped_{};
 +    vise::NativeHandle trackerVehicle_{};
@@ -526,3 +1116,277 @@
 +    float poweredMult_ = 1.0f, poweredSpeed_ = 0.0f;
      vise::NativeHandle shieldedVehicle_{};
      vise::NativeHandle godPed_{};      // ped currently holding God Mode's invincibility and infinite stamina
+     vise::NativeHandle ragdollPed_{};  // ped currently holding no-ragdoll / seatbelt
+diff --git a/tests/vimenu_tests.cpp b/tests/vimenu_tests.cpp
+index 5a1e7e4..fdef92c 100644
+--- a/tests/vimenu_tests.cpp
++++ b/tests/vimenu_tests.cpp
+@@ -272,6 +272,8 @@ void TestInlineHookChaining() {
+ // ------------------------------------------------------------------ Sandbox against a mock host
+ 
+ struct MockWorld {
++    int radioOff=0;
++    bool labCam=false,braking=false,high=false;
+     bool playerValid = true;
+     bool inVehicle = false;
+     bool modelValid = false;
+@@ -624,6 +626,30 @@ vise_status_t VISE_CALL MockInvokeNative(void* user, uint64_t hash, vise_native_
+         case N::ENTITY::SET_ENTITY_COORDS_NO_OFFSET:
+             (isVeh ? m->vehPos : m->pedPos) = UnpackVec3Args(ctx->args + 2);
+             return VISE_OK;
++        case N::AUDIO::_CHANGE_ENTITY_RADIO_STATION:
++            if(ctx->args[2]==vise::game::Audio::kRadioOff)++m->radioOff;
++            ReturnBool(ctx,true); return VISE_OK;
++        case N::CAMERA::CREATE_CAMERA:
++        case N::CAMERA::DOES_CAM_EXIST:
++            ctx->return_count=1;
++            ctx->returns[0]=1;
++            return VISE_OK;
++        case N::CAMERA::SET_CAM_COORD:
++        case N::CAMERA::SET_CAM_ROT:
++        case N::CAMERA::SET_CAM_FOV:
++        case N::CAMERA::SET_CAM_ACTIVE:
++        case N::CAMERA::DESTROY_CAM:
++        case N::VEHICLE::SET_VEHICLE_LIGHTS:
++            return VISE_OK;
++        case N::CAMERA::RENDER_SCRIPT_CAMS:
++            m->labCam=ctx->args[0]!=0;
++            return VISE_OK;
++        case N::VEHICLE::SET_VEHICLE_FULLBEAM:
++            m->high=ctx->args[2]!=0;
++            return VISE_OK;
++        case N::VEHICLE::SET_VEHICLE_BRAKE_LIGHTS:
++            m->braking=ctx->args[2]!=0;
++            return VISE_OK;
+         case N::CAMERA::GET_GAMEPLAY_CAM_ROT:
+             PackVec3Returns(ctx, { 0.0f, 0.0f, 0.0f });
+             return VISE_OK;
+@@ -1002,6 +1028,7 @@ void TestSandbox() {
+         CHECK(sb.Snapshot().status == "Unknown vehicle model: nosuchcar" && world.modelRequests == 0);
+ 
+         world.modelValid = world.modelVehicle = true;
++        world.groundZResult = world.pedPos.z;
+         sb.Tick(&host, 0u, {}, { spawn }, 0.016f);
+         CHECK(world.modelRequests == 1 && sb.Snapshot().busy);
+         sb.Tick(&host, 0u, {}, { spawn }, 0.2f);  // second request while pending is refused
+@@ -1016,7 +1043,7 @@ void TestSandbox() {
+         for (int i = 0; i < 20; ++i) {
+             sb.Tick(&host, 0u, {}, none, 1.0f);
+         }
+-        CHECK(sb.Snapshot().status == "Vehicle spawn timed out: nosuchcar" && world.modelReleases == 2);
++        CHECK(sb.Snapshot().status == "Model loading timed out: nosuchcar" && world.modelReleases == 2);
+     }
+ 
+     // Vehicle-only commands need a vehicle; teleport streams in, then places on the target.
+@@ -1877,7 +1904,7 @@ uint32_t FakeSubmitVehicle(const uint8_t* req, const void*, int* status) {
+     std::memcpy(g_archetype + 0x60, req, sizeof(uint64_t));
+     g_poolStorage[0x100 + 0x30] = 2u;  // slot 1 becomes a vehicle
+     std::memcpy(g_poolStorage + 0x100 + 0x20, &archetype, sizeof(archetype));
+-    ++g_poolSlots[1];
++    g_poolSlots[1] = ((g_poolSlots[1] & ~g_pool.mask) + g_pool.mask + 1u) | g_pool.mask;
+     g_engineWorld->vehExists = true;
+     g_engineWorld->vehPos = { g_spawnPos.x + g_spawnOffset.x, g_spawnPos.y + g_spawnOffset.y,
+                               g_spawnPos.z + g_spawnOffset.z };
+@@ -1941,6 +1968,7 @@ void FakeTxSubmit(void*, uint32_t* tx, const uint8_t* req, void*) {
+ }
+ 
+ void InstallFakeSpawner(FakeImage& img, MockWorld& world) {
++    world.groundZResult = world.pedPos.z;
+     g_engineWorld = &world;
+     std::memset(g_poolStorage, 0, sizeof(g_poolStorage));
+     std::memset(g_poolSlots, 0, sizeof(g_poolSlots));
+@@ -1959,10 +1987,85 @@ vc::SandboxCommand SpawnCmd() {
+     return c;
+ }
+ 
++void TestPoolConfirmation() {
++    FakeImage img;
++    MockWorld world{};
++    InstallFakeSpawner(img,world);
++    const auto host=MakeMockHost(world);
++    const auto hash=vise::game::model_hash64("rs6_avant");
++    vc::rage::mem::VehiclePoolSnapshot before{};
++    CHECK(vc::rage::mem::SnapshotVehiclePool(img.Addr(),before));
++    CHECK(vc::rage::mem::SubmitVehicleCreate(img.Addr(),hash,world.pedPos,0.f)==5);
++    vise::NativeHandle out{};
++    auto match=[&](){return vc::rage::mem::FindSpawnedVehicle(&host,img.Addr(),before,hash,world.pedPos,out);};
++    g_poolSlots[1]=0x5ffffu;  // observed live RS6 slot
++    CHECK(match()==1 && out.lo==world.vehHandle.lo);
++    before.states[1]=g_poolSlots[1];
++    CHECK(match()==0); // pre-existing
++    g_poolSlots[1]=0x60001u;
++    CHECK(match()==0); // freed, stale archetype
++    g_poolSlots[1]=0x7ffffu;
++    CHECK(match()==1); // new generation
++    std::memcpy(g_poolStorage+0x200,g_poolStorage+0x100,0x100);
++    g_poolSlots[2]=0x3ffffu;
++    CHECK(match()==2);
++}
++
+ void TestSpawnPlacementAndSeat() {
+     const std::vector<vc::SandboxCommand> none;
+     FakeImage img;
+ 
++    {
++        MockWorld world{};
++        InstallFakeSpawner(img, world);
++        world.groundZResult = 29.0f;
++        const auto host=MakeMockHost(world);
++        vc::Sandbox sb;
++        vc::SandboxToggles t{};
++        t.spawnInside=false;
++        auto request=SpawnCmd();
++        request.type=vc::SandboxCmd::FleetLab;
++        request.a=1;
++        sb.Tick(&host,img.Addr(),t,{request},.11f);
++        CHECK(world.clockHour==23);
++        sb.Tick(&host,img.Addr(),t,none,.11f);
++        CHECK(world.warpCalls==1);
++        world.inVehicle=true;
++        sb.Tick(&host,img.Addr(),t,none,.11f);
++        CHECK(sb.Snapshot().labReady && world.radioOff>=2);
++        CHECK(Near(g_spawnPos.z,210.f,.01f));
++        const auto firstSite=g_spawnPos;
++        request.a=2;
++        for(int view=0;view<6;++view){
++            request.b=view;
++            sb.Tick(&host,img.Addr(),t,{request},.11f);
++            CHECK(world.labCam && world.braking==(view==3) && world.high==(view==1));
++            CHECK(sb.Snapshot().labReady && sb.Snapshot().labView==view);
++        }
++        request.a=3;
++        sb.Tick(&host,img.Addr(),t,{request},.11f);
++        CHECK(world.clockHour==12);
++        sb.Tick(&host,img.Addr(),t,{request},.11f);
++        CHECK(world.clockHour==23);
++        request.a=0;
++        sb.Tick(&host,img.Addr(),t,{request},.11f);
++        CHECK(world.clockHour==12 && !world.labCam && !sb.Snapshot().labReady);
++        CHECK(sb.Snapshot().busy);
++        for(int i=0;i<22;++i)sb.Tick(&host,img.Addr(),t,none,.11f);
++        CHECK(!sb.Snapshot().busy && !world.labCam && world.inVehicle);
++        request.a=4;
++        sb.Tick(&host,img.Addr(),t,{request},.11f);
++        CHECK(world.labCam && sb.Snapshot().labModel=="Current vehicle" && g_spawnSubmits==1);
++        world.inVehicle=false;
++        sb.Tick(&host,img.Addr(),t,none,.11f);
++        CHECK(!world.labCam && world.clockHour==12 && !sb.Snapshot().labReady);
++        for(int i=0;i<5;++i)sb.Tick(&host,img.Addr(),t,none,.11f);
++        world.vehPos=firstSite;
++        request.a=1;
++        sb.Tick(&host,img.Addr(),t,{request},.11f);
++        CHECK(g_spawnSubmits==2);
++        CHECK(std::hypot(g_spawnPos.x-firstSite.x,g_spawnPos.y-firstSite.y)>=19.9f);
++    }
+     // The spawn point is worked out when the vehicle is created, 5 m ahead of where the player is by then:
+     // a player who kept running while the model loaded must not find it behind them.
+     {
+@@ -1985,6 +2088,7 @@ void TestSpawnPlacementAndSeat() {
+         // Spawn Inside: seated on the same tick the vehicle shows up, model released.
+         sb.Tick(&host, img.Addr(), {}, none, 0.11f);
+         CHECK(world.warpCalls == 1 && world.seatCalls == 0 && world.modelReleases == 1);
++        CHECK(world.radioOff==1);
+         CHECK(sb.Snapshot().status == "Spawned testcar");
+         CHECK(world.log.find("VImenu spawn: aim from ped") != std::string::npos);
+         CHECK(world.log.find("VImenu spawn: vehicle moved to") != std::string::npos);
+@@ -2018,7 +2122,7 @@ void TestSpawnPlacementAndSeat() {
+         const vise_host_api_v1 host = MakeMockHost(world);
+         vc::Sandbox sb;
+         sb.Tick(&host, img.Addr(), {}, { SpawnCmd() }, 0.11f);
+-        CHECK(Near(g_spawnPos.y, 9.0f, 0.01f) && Near(g_spawnPos.z, 30.5f, 0.01f));
++        CHECK(!sb.Snapshot().busy && sb.Snapshot().status == "Move to clear, level ground");
+     }
+ 
+     // Spawn Inside off: nobody is seated.
+@@ -2230,7 +2334,7 @@ void TestPaint() {
+ }
+ 
+ void TestCurrencyPresets() {
+-    CHECK(std::size(vc::kCashPresets) == 4);
++    static_assert(std::size(vc::kCashPresets) == 4);
+     CHECK(vc::kCashPresets[0] == 10'000 && vc::kCashPresets[1] == 100'000 && vc::kCashPresets[2] == 1'000'000 &&
+           vc::kCashPresets[3] == 10'000'000);
+ 
+@@ -2335,7 +2439,7 @@ void TestVehicleFlight() {
+     constexpr float kHalfPi = vise::game::kPi * 0.5f;
+ 
+     // Presets: three, increasing; an out-of-range index is pulled back.
+-    CHECK(std::size(vc::kFlightPresets) == 3);
++    static_assert(std::size(vc::kFlightPresets) == 3);
+     CHECK(std::string_view(vc::kFlightPresets[0].name) == "Normal" &&
+           std::string_view(vc::kFlightPresets[1].name) == "Fast" &&
+           std::string_view(vc::kFlightPresets[2].name) == "Supersonic");
+@@ -2487,7 +2591,7 @@ void TestStateLeaks() {
+ 
+ void TestCatalogs() {
+     // Weapons: the 88 granted by "Grant All", each named, no duplicates, sane ammo.
+-    CHECK(std::size(vc::kWeaponCatalog) == 88);
++    static_assert(std::size(vc::kWeaponCatalog) == 88);
+     for (size_t i = 0; i < std::size(vc::kWeaponCatalog); ++i) {
+         const vc::WeaponEntry& w = vc::kWeaponCatalog[i];
+         CHECK(w.name != nullptr && w.name[0] != '\0' && w.key != 0u && w.ammo >= 1u);
+@@ -2498,7 +2602,7 @@ void TestCatalogs() {
+ 
+     // Vehicles: the six requested categories, each with spawnable model names.
+     const char* const expected[] = { "Super", "Sports", "Muscle", "Bikes", "Helicopters", "Boats" };
+-    CHECK(std::size(vc::kVehicleCategories) == std::size(expected));
++    static_assert(std::size(vc::kVehicleCategories) == std::size(expected));
+     for (size_t c = 0; c < std::size(vc::kVehicleCategories) && c < std::size(expected); ++c) {
+         const vc::VehicleCategory& cat = vc::kVehicleCategories[c];
+         CHECK(std::string_view(cat.name) == expected[c] && cat.count > 0);
+@@ -2510,12 +2614,12 @@ void TestCatalogs() {
+     }
+ 
+     // Landmarks: at least a dozen, named, finite and inside the playable map.
+-    CHECK(std::size(vc::kLandmarks) >= 12);
++    static_assert(std::size(vc::kLandmarks) >= 12);
+     for (const vc::Landmark& l : vc::kLandmarks) {
+         CHECK(l.name[0] != '\0' && std::isfinite(l.x) && std::isfinite(l.y) && std::isfinite(l.z));
+         CHECK(l.x > -10156.0f && l.x < 4712.0f && l.y > -8574.0f && l.y < 10742.0f);
+     }
+-    CHECK(std::size(vc::kTargetingModes) == 4);
++    static_assert(std::size(vc::kTargetingModes) == 4);
+ }
+ 
+ // ------------------------------------------------------------------ Free-fly input
+@@ -2680,6 +2784,27 @@ void TestSanitizer() {
+ }
+ 
+ void TestVehicleTrackerHotwire() {
++    {
++        MockWorld w{};
++        const auto h = MakeMockHost(w);
++        vc::Sandbox autoStrip;
++        auto tick = [&]() { autoStrip.Tick(&h, 0u, {}, {}, 0.016f); };
++        w.trackerItem = vc::kTrackerAdvanced;
++        tick();
++        CHECK(w.trackerItem == vc::kTrackerAdvanced);
++        w.inVehicle = true;
++        tick();
++        CHECK(w.trackerItem == 0u && w.needsKeys);
++        w.trackerItem = vc::kTrackerStandard;
++        for (int j=0; j<15; ++j) tick();
++        CHECK(w.trackerItem == 0u);
++        w.inVehicle = false;
++        tick();
++        w.trackerItem = vc::kTrackerStandard;
++        w.inVehicle = true;
++        tick();
++        CHECK(w.trackerItem == 0u);
++    }
+     // The tracker hashes are the JOAAT of their item names.
+     CHECK(vc::kSlotTracker == vise::game::joaat32("TRACKER"));
+     CHECK(vc::kTrackerStandard == vise::game::joaat32("BASIC_TRACKER"));
+@@ -2913,6 +3038,7 @@ int main() {
+     TestInlineHookChaining();
+     TestSandbox();
+     TestSandboxAdditions();
++    TestPoolConfirmation();
+     TestSpawnPlacementAndSeat();
+     TestTeleportSurface();
+     TestPaint();
+@@ -2933,3 +3059,4 @@ int main() {
+     std::printf("%d/%d checks passed\n", g_checks - g_failures, g_checks);
+     return g_failures;
+ }
++

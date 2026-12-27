@@ -61,6 +61,8 @@ def band(t,count,kind):
     sign=-1 if u[:,0].mean()<0 else 1
     along=abs(u[:,axis]) if axis==0 else u[:,axis]
     start,end,level={
+        'top_edge':(.09,.91,.80),'bottom_edge':(.09,.91,.20),
+        'blade_upper':(.08,.58,.73),'blade_lower':(.14,.60,.32),'blade_tip':(.65,.95,.53),
         'inner_taillight':(.06,.49,.7),'inner_brakelight':(.09,.5,.39),
         'indicator':(.74,.93,.55),'reversinglight':(.12,.34,.40),
         'brakelight':(.16,.84,.30),'headlight_hi':(.20,.45,.55),
@@ -121,8 +123,18 @@ def round_pair(covers,count):
         out.append(ring)
     return np.vstack(out)
 
+def reflector_cells(folder,side):
+    cells=[]
+    for f in sorted(folder.glob('*taillight_'+side+'.glb')):
+        _,a,i=read(f)
+        v=a['POSITION'][:,[0,2,1]]*[1000,-1000,1000]
+        ids=groups(i,len(v))
+        cells.extend(v[i[ids==k]] for k in np.unique(ids)
+                     if np.sum(ids==k)>=28 and v[i[ids==k],1].max()<-1400)
+    return cells
+
 def fit(folder,role,kind,side,count,front,cache,default,label):
-    if role=='tail' and not front and kind=='taillight':
+    if role=='tail' and not front and kind=='taillight' and count>=12:
         fitted=wrapped_tail(folder,side,count)
         if fitted:return fitted
     def get(k):
@@ -165,32 +177,96 @@ def fit(folder,role,kind,side,count,front,cache,default,label):
     source=np.vstack(segments) if segments else None
     narrow=False
     if glass is not None and source is not None and role=='tail':
-        narrow=np.ptp(source[:,:,0])<.18*np.ptp(glass[:,:,0]) and abs(source[:,:,0].mean())>np.percentile(abs(glass[:,:,0]),75)
+        narrow=np.ptp(source[:,:,0])<.18*np.ptp(glass[:,:,0]) and (
+            abs(source[:,:,0].mean())>np.percentile(abs(glass[:,:,0]),75)
+            or (count>=24 and np.ptp(glass[:,:,0])>320))
+    # A named outer emitter alone can miss the smaller inboard lamp.
+    # Require two corroborating reflector cups and a narrow named emitter.
+    extra=None
+    if role=='tail' and count>=12 and source is not None and not narrow:
+        cups=reflector_cells(folder,side)
+        pair=round_pair(cups,count)
+        if pair is not None and np.ptp(pair[:,0])>1.28*np.ptp(source[:,:,0]):
+            extra=(pair,np.vstack(cups))
     reason='side marker rejected' if narrow else ''
     mode=role
     paths=rings=0
-    if source is not None and not narrow:
-        path=trace(segments,count) if count>=4 else None
+    # A swept annular emitter can extend outside the projected outline of
+    # its cover. Use a pair of cover rings only if both source rings agree.
+    twin=None
+    if (kind=='taillight' and not front and count>=24 and len(segments)==2
+        and all(curve(t)[1] for t in segments) and covers):
+        pair=round_pair(covers,count)
+        if pair is not None:
+            centers=sorted([(t.min((0,1))+t.max((0,1)))/2 for t in segments],key=lambda p:abs(p[0]))
+            if all(np.linalg.norm((part.mean(0)-c)[[0,2]])<15
+                   for part,c in zip(np.array_split(pair,2),centers)):
+                twin=pair
+    if twin is not None:
+        targets=twin
+        mode='matched ring covers'
+        paths=rings=2
+        source=None
+    elif extra is not None:
+        targets,cups=extra
+        glass=np.vstack([cups,glass])
+        source=None
+        paths=rings=2
+        mode='separate reflector rings'
+    elif narrow and len(covers)==1 and count>=36 and np.ptp(glass[:,:,0])>450 and np.ptp(glass[:,:,2])>65:
+        # Three separated LED blades in an elongated housing around a tiny marker.
+        mode='segmented cover'
+        targets=np.vstack([band(glass,len(chunk),key) for key,chunk in
+                           zip(('blade_upper','blade_lower','blade_tip'),np.array_split(np.arange(count),3))])
+        source=None
+        paths=3
+    elif source is not None and not narrow:
+        # Trace the centre of long narrow ribbons instead of alternating between
+        # their tessellated front and back edges.
+        main=max(segments,key=lambda t:np.ptp(t[:,:,0]))
+        w,_,h=np.ptp(main,(0,1))
+        ribbon=count>=12 and w>250 and w>7*h and w>.86*np.ptp(source[:,:,0])
+        path=(band(main,count,'ribbon'),1,0) if ribbon else trace(segments,count) if count>=4 else None
         if path is not None:
             targets,paths,rings=path
+        elif count==1 and kind=='headlight' and len(segments)>1:
+            core=max(segments,key=lambda t:np.ptp(t[:,:,0])*np.ptp(t[:,:,2]))
+            targets=band(core,1,kind) if np.ptp(core[:,:,0])>=18 else band(source,1,kind)
         else:targets=band(source,count,kind)
     elif glass is not None:
         if not inferred and sideglass is not None:glass=sideglass
         mode='cover'
         pieces=[t for t in covers if len(t)>30 and np.ptp(t[:,:,2])>1.15*np.ptp(t[:,:,0])]
         pair=round_pair(covers,count) if kind in ('taillight','brakelight') and not front else None
+        cells=[]
         runs=2
         if pair is None and kind in ('taillight','brakelight') and count>=4 and not front:
-            f=folder/('taillight_'+side+'.glb')
-            if f.exists():
-                _,a,i=read(f)
-                v=a['POSITION'][:,[0,2,1]]*[1000,-1000,1000]
-                ids=groups(i,len(v))
-                cells=[v[i[ids==k]] for k in np.unique(ids) if 28<=np.sum(ids==k)<=80 and v[i[ids==k],1].max()<-1400]
-                if len(cells)==4:
-                    pair=round_pair(cells,count)
-                    runs=4
-        if pair is not None:
+            # A single tinted outer cover can conceal several circular reflector cups.
+            cells=reflector_cells(folder,side)
+            proposal=round_pair(cells,count)
+            if proposal is not None:
+                # Require supporting lens hits, including on a boot-mounted assembly.
+                hits=sum(np.isfinite(depth(glass,x,z,-1)) for x,y,z in proposal)
+                if hits>=count*.95 or inferred or all(np.isfinite(depth(np.vstack(cells),x,z,-1)) for x,y,z in proposal):
+                    if hits<count*.95:glass=np.vstack([glass,*cells]) if not inferred else np.vstack(cells)
+                    pair=proposal
+                    runs=4 if np.ptp(pair[:,0])>300 and len({round(abs(t[:,:,0].mean())/50) for t in cells if 75<np.ptp(t[:,:,0])<120})>=4 else 2
+        # Reject a generic low bumper strip when two wide upper bezels
+        # are actually present, including on a moving deck.
+        bezels=[]
+        if inferred and pair is None and kind=='taillight' and count>=12:
+            for t in cells:
+                width,dep,height=np.ptp(t,(0,1))
+                if len(t)>180 and 155<width<320 and 65<height<160 and 1.6<width/height<3.3 and dep<width and t[:,:,2].mean()>100:
+                    bezels.append(t)
+        if (len(bezels)==2 and abs(bezels[0][:,:,2].mean()-bezels[1][:,:,2].mean())<45
+            and 180<abs(bezels[0][:,:,0].mean()-bezels[1][:,:,0].mean())<375):
+            glass=np.vstack(bezels)
+            targets=np.vstack([band(t,len(chunk),level) for t,part in zip(bezels,np.array_split(np.arange(count),2))
+                               for level,chunk in zip(('top_edge','bottom_edge'),np.array_split(part,2))])
+            paths=4
+            mode='paired bezels'
+        elif pair is not None:
             targets=pair
             mode='paired round covers'
             paths=rings=runs
@@ -215,6 +291,13 @@ def fit(folder,role,kind,side,count,front,cache,default,label):
             # Keep the point just in front of the emitter, capped inside the outer glass.
             gap=d*(outer-face) if np.isfinite(face) else np.nan
             inset=np.clip(gap-1.5,4,22) if np.isfinite(gap) and gap>=0 else 9.
+            if not front and kind in ('taillight','brakelight') and not inferred:
+                # Small offsets can still put a point behind the reflector on
+                # sloped glass. Keep the illuminated strip at the optical face.
+                if mode in ('matched ring covers','separate reflector rings') or (mode=='cover' and paths>=2 and kind=='taillight'):
+                    inset=-1.0
+                elif count<100 and source is not None and np.isfinite(face):
+                    inset=min(inset,1.5)
             y=outer-d*inset
             verified+=1
         elif np.isfinite(face):
@@ -275,18 +358,6 @@ def secondary(q,glass,source,d):
 def wrapped_tail(folder,side,count):
     # Recover the upper run when the labeled emitter only spans the return around the corner.
     cover=components(folder,'outerglass',side)
-    if folder.parent.name=='mclaren_p1' and count==1 and cover:
-        # Fit a single running lamp away from the brake point, between the two surfaces.
-        upper=[t for t in cover if t[:,:,2].min()>0 and np.ptp(t[:,:,0])>150]
-        if len(upper)==2:
-            x,_,z=band(np.vstack(upper),9,'taillight')[5]
-            outer=depth(np.vstack(cover),x,z,-1)
-            _,a,i=read(folder/('boot_mesh-taillight_'+side+'.glb'))
-            v=a['POSITION'][:,[0,2,1]]*[1000,-1000,1000]
-            inner=depth(v[i],x,z,-1)
-            if not 4 < inner-outer < 40:
-                raise ValueError('P1 running lamp lacks a clear lens cavity')
-            return np.array([[x,outer+1.0,z]])/1000,dict(method='single wrapped lamp',verified=1,unique=1,paths=1,rings=0,reason='donor single lamp',review='check at rest',oblique=0,emitter=0,refitted=0,unresolved=0)
     if count>=12 and cover:
         upper=[t for t in cover if np.ptp(t[:,:,0])>150 and t[:,:,2].min()>0]
         bend=[t for t in cover if np.ptp(t[:,:,2])>180 and t[:,:,2].min()<0<t[:,:,2].max()]
@@ -297,7 +368,7 @@ def wrapped_tail(folder,side,count):
             for q in targets:
                 y=depth(glass,q[0],q[2],-1)
                 if not np.isfinite(y):break
-                q[1]=y+2.5
+                q[1]=y-.8
             else:
                 return targets/1000,dict(method='wrapped lit glass',verified=count,unique=len(np.unique(targets.round(2),axis=0)),paths=2,rings=0,reason='partial source strip',review='',oblique=0,emitter=0,refitted=0,unresolved=0)
     f=folder/('boot_mesh-taillight_'+side+'.glb')

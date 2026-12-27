@@ -17,7 +17,11 @@
     "speed_pct": 21.5,
     "nm": 668,
     "front": 42.0,
-    "pi": 734
+    "pi": 734,
+    "tires": {
+      "front": "245/35 R19",
+      "rear": "305/30 R20"
+    }
   },
   "porsche_992": {
     "stock_id": 3123,
@@ -37,7 +41,11 @@
     "speed_pct": 21.3,
     "nm": 530,
     "front": 45.0,
-    "pi": 714
+    "pi": 714,
+    "tires": {
+      "front": "245/35 R20",
+      "rear": "305/30 R21"
+    }
   },
   "avent": {
     "stock_id": 3289,
@@ -47,7 +55,7 @@
     "hp": 759,
     "t60": 2.08,
     "top_kph": 359.0,
-    "old": "vitello",
+    "old": "tempesta",
     "old_drive": "AWD",
     "profile": "vitello",
     "profile_kg": 1575.0,
@@ -57,7 +65,11 @@
     "speed_pct": 27.8,
     "nm": 720,
     "front": 43.0,
-    "pi": 794
+    "pi": 794,
+    "tires": {
+      "front": "255/30 R20",
+      "rear": "355/25 R21"
+    }
   },
   "mustang_gt": {
     "stock_id": 3846,
@@ -77,7 +89,11 @@
     "speed_pct": 15.4,
     "nm": 567,
     "front": 53.0,
-    "pi": 628
+    "pi": 628,
+    "tires": {
+      "front": "255/40 R19",
+      "rear": "275/40 R19"
+    }
   },
   "gtr_r35": {
     "stock_id": 2618,
@@ -97,7 +113,11 @@
     "speed_pct": 23.2,
     "nm": 634,
     "front": 54.0,
-    "pi": 709
+    "pi": 709,
+    "tires": {
+      "front": "255/40 R20",
+      "rear": "285/35 R20"
+    }
   },
   "gr86": {
     "stock_id": 3761,
@@ -117,7 +137,11 @@
     "speed_pct": 4,
     "nm": 250,
     "front": 53.0,
-    "pi": 556
+    "pi": 556,
+    "tires": {
+      "front": "215/45 R17",
+      "rear": "215/45 R17"
+    }
   },
   "m3_e92": {
     "stock_id": 1011,
@@ -137,7 +161,11 @@
     "speed_pct": 15.9,
     "nm": 400,
     "front": 52.0,
-    "pi": 608
+    "pi": 608,
+    "tires": {
+      "front": "245/40 R18",
+      "rear": "265/40 R18"
+    }
   },
   "amg_gt": {
     "stock_id": 2242,
@@ -157,7 +185,11 @@
     "speed_pct": 18.1,
     "nm": 650,
     "front": 47.0,
-    "pi": 691
+    "pi": 691,
+    "tires": {
+      "front": "265/35 R19",
+      "rear": "295/30 R20"
+    }
   },
   "corv_c8": {
     "stock_id": 3369,
@@ -177,7 +209,11 @@
     "speed_pct": 19.7,
     "nm": 637,
     "front": 40.0,
-    "pi": 699
+    "pi": 699,
+    "tires": {
+      "front": "245/35 R19",
+      "rear": "305/30 R20"
+    }
   },
   "mc20": {
     "stock_id": 3611,
@@ -197,7 +233,11 @@
     "speed_pct": 25.3,
     "nm": 730,
     "front": 41.0,
-    "pi": 753
+    "pi": 753,
+    "tires": {
+      "front": "245/35 R20",
+      "rear": "305/30 R20"
+    }
   },
   "ferrari_488p": {
     "stock_id": 3227,
@@ -217,7 +257,11 @@
     "speed_pct": 22.2,
     "nm": 770,
     "front": 42.0,
-    "pi": 803
+    "pi": 803,
+    "tires": {
+      "front": "245/35 R20",
+      "rear": "305/30 R20"
+    }
   },
   "civic_fk8": {
     "stock_id": 2870,
@@ -237,7 +281,11 @@
     "speed_pct": 15.7,
     "nm": 400,
     "front": 62.0,
-    "pi": 608
+    "pi": 608,
+    "tires": {
+      "front": "245/30 R20",
+      "rear": "245/30 R20"
+    }
   },
   "golf_r": {
     "stock_id": 3413,
@@ -257,7 +305,11 @@
     "speed_pct": 7.9,
     "nm": 380,
     "front": 59.0,
-    "pi": 546
+    "pi": 546,
+    "tires": {
+      "front": "235/35 R19",
+      "rear": "235/35 R19"
+    }
   },
   "wrx_sti": {
     "stock_id": 2168,
@@ -277,7 +329,11 @@
     "speed_pct": 9.2,
     "nm": 394,
     "front": 59.0,
-    "pi": 555
+    "pi": 555,
+    "tires": {
+      "front": "245/40 R18",
+      "rear": "245/40 R18"
+    }
   },
   "rs6_avant": {
     "stock_id": 3583,
@@ -297,7 +353,11 @@
     "speed_pct": 19.2,
     "nm": 800,
     "front": 55.0,
-    "pi": 650
+    "pi": 650,
+    "tires": {
+      "front": "285/30 R22",
+      "rear": "285/30 R22"
+    }
   },
   "ferrari_f8": {
     "stock_id": 4156,
@@ -317,7 +377,11 @@
     "speed_pct": 36.9,
     "nm": 1076,
     "front": 42.0,
-    "pi": 916
+    "pi": 916,
+    "tires": {
+      "front": "285/30 R20",
+      "rear": "345/30 R21"
+    }
   },
   "mclaren_p1": {
     "stock_id": 1667,
@@ -337,7 +401,11 @@
     "speed_pct": 37.4,
     "nm": 900,
     "front": 42.0,
-    "pi": 848
+    "pi": 848,
+    "tires": {
+      "front": "245/35 R19",
+      "rear": "315/30 R20"
+    }
   },
   "jesko": {
     "stock_id": 3315,
@@ -357,7 +425,11 @@
     "speed_pct": 47.5,
     "nm": 1500,
     "front": 45.0,
-    "pi": 899
+    "pi": 899,
+    "tires": {
+      "front": "265/35 R20",
+      "rear": "325/30 R21"
+    }
   },
   "supra_gr": {
     "stock_id": 3402,
@@ -377,7 +449,11 @@
     "speed_pct": 10.2,
     "nm": 495,
     "front": 51.0,
-    "pi": 616
+    "pi": 616,
+    "tires": {
+      "front": "255/35 R19",
+      "rear": "275/35 R19"
+    }
   },
   "bmw_i8": {
     "stock_id": 2133,
@@ -387,7 +463,7 @@
     "hp": 357,
     "t60": 3.18,
     "top_kph": 319.2,
-    "old": "vitello",
+    "old": "tempesta",
     "old_drive": "AWD",
     "profile": "elegy",
     "profile_kg": 1430.0,
@@ -397,11 +473,15 @@
     "speed_pct": 19.8,
     "nm": 570,
     "front": 49.0,
-    "pi": 665
+    "pi": 665,
+    "tires": {
+      "front": "215/45 R20",
+      "rear": "245/40 R20"
+    }
   },
   "r34_v": {
     "stock_id": 4223,
-    "stock_name": "2000 Nissan Skyline GT-R V\u00b7spec II",
+    "stock_name": "2000 Nissan Skyline GT-R V·spec II",
     "drive": "AWD",
     "kg": 1560,
     "hp": 281,
@@ -417,7 +497,11 @@
     "speed_pct": 12.6,
     "nm": 392,
     "front": 55.0,
-    "pi": 590
+    "pi": 590,
+    "tires": {
+      "front": "245/40 R18",
+      "rear": "245/40 R18"
+    }
   },
   "s15_r": {
     "stock_id": 3999,
@@ -437,7 +521,11 @@
     "speed_pct": 11.9,
     "nm": 278,
     "front": 51.0,
-    "pi": 551
+    "pi": 551,
+    "tires": {
+      "front": "205/55 R16",
+      "rear": "205/55 R16"
+    }
   },
   "supra_mk4": {
     "stock_id": 461,
@@ -457,7 +545,11 @@
     "speed_pct": 12.5,
     "nm": 427,
     "front": 53.0,
-    "pi": 529
+    "pi": 529,
+    "tires": {
+      "front": "235/45 R17",
+      "rear": "255/40 R17"
+    }
   },
   "lex_lfa": {
     "stock_id": 1260,
@@ -477,17 +569,21 @@
     "speed_pct": 21.4,
     "nm": 480,
     "front": 48.0,
-    "pi": 699
+    "pi": 699,
+    "tires": {
+      "front": "265/35 R20",
+      "rear": "305/30 R20"
+    }
   },
   "hur_evo": {
     "stock_id": 3371,
-    "stock_name": "2020 Lamborghini Hurac\u00e1n EVO",
+    "stock_name": "2020 Lamborghini Huracán EVO",
     "drive": "AWD",
     "kg": 1552,
     "hp": 630,
     "t60": 2.25,
     "top_kph": 327.5,
-    "old": "vitello",
+    "old": "tempesta",
     "old_drive": "AWD",
     "profile": "tempesta",
     "profile_kg": 1575.0,
@@ -497,7 +593,11 @@
     "speed_pct": 21.5,
     "nm": 600,
     "front": 42.0,
-    "pi": 761
+    "pi": 761,
+    "tires": {
+      "front": "245/30 R20",
+      "rear": "305/30 R20"
+    }
   },
   "viper_acr": {
     "stock_id": 2544,
@@ -517,11 +617,15 @@
     "speed_pct": 18.4,
     "nm": 814,
     "front": 50.0,
-    "pi": 786
+    "pi": 786,
+    "tires": {
+      "front": "295/25 R19",
+      "rear": "355/30 R19"
+    }
   },
   "m4_g82": {
     "stock_id": 3645,
-    "stock_name": "2021 BMW M4 Competition Coup\u00e9",
+    "stock_name": "2021 BMW M4 Competition Coupé",
     "drive": "RWD",
     "kg": 1725,
     "hp": 503,
@@ -537,7 +641,11 @@
     "speed_pct": 18.8,
     "nm": 650,
     "front": 53.0,
-    "pi": 666
+    "pi": 666,
+    "tires": {
+      "front": "275/35 R19",
+      "rear": "285/30 R20"
+    }
   },
   "cam_zl1": {
     "stock_id": 3954,
@@ -557,7 +665,11 @@
     "speed_pct": 17.4,
     "nm": 882,
     "front": 54.0,
-    "pi": 718
+    "pi": 718,
+    "tires": {
+      "front": "285/30 R20",
+      "rear": "305/30 R20"
+    }
   },
   "gtb296": {
     "stock_id": 3724,
@@ -576,7 +688,11 @@
     "top_kph": 359.4,
     "nm": 900,
     "front": 41.0,
-    "pi": 811
+    "pi": 811,
+    "tires": {
+      "front": "245/35 R20",
+      "rear": "305/35 R20"
+    }
   },
   "revuelto": {
     "stock_id": 3891,
@@ -595,7 +711,11 @@
     "top_kph": 382.6,
     "nm": 1003,
     "front": 44.0,
-    "pi": 829
+    "pi": 829,
+    "tires": {
+      "front": "265/30 R21",
+      "rear": "355/25 R22"
+    }
   },
   "lt765": {
     "stock_id": 3482,
@@ -607,14 +727,18 @@
     "bias": 0.0,
     "axle": 0.0,
     "drive": "RWD",
-    "stock_name": "2021 McLaren 765LT Coup\u00e9",
+    "stock_name": "2021 McLaren 765LT Coupé",
     "kg": 1339,
     "hp": 755,
     "t60": 2.69,
     "top_kph": 354.1,
     "nm": 800,
     "front": 41.0,
-    "pi": 829
+    "pi": 829,
+    "tires": {
+      "front": "245/35 R19",
+      "rear": "305/30 R20"
+    }
   },
   "f40": {
     "stock_id": 340,
@@ -633,7 +757,11 @@
     "top_kph": 321.6,
     "nm": 575,
     "front": 42.0,
-    "pi": 678
+    "pi": 678,
+    "tires": {
+      "front": "245/40 R17",
+      "rear": "335/35 R17"
+    }
   },
   "countach": {
     "stock_id": 316,
@@ -652,7 +780,11 @@
     "top_kph": 299.7,
     "nm": 501,
     "front": 41.0,
-    "pi": 622
+    "pi": 622,
+    "tires": {
+      "front": "225/50 R15",
+      "rear": "345/35 R15"
+    }
   },
   "gt500": {
     "stock_id": 3277,
@@ -671,7 +803,11 @@
     "top_kph": 337.4,
     "nm": 848,
     "front": 56.0,
-    "pi": 734
+    "pi": 734,
+    "tires": {
+      "front": "305/30 R20",
+      "rear": "315/30 R20"
+    }
   },
   "zr1": {
     "stock_id": 3118,
@@ -690,7 +826,11 @@
     "top_kph": 345.3,
     "nm": 970,
     "front": 50.0,
-    "pi": 778
+    "pi": 778,
+    "tires": {
+      "front": "285/30 R19",
+      "rear": "335/25 R20"
+    }
   },
   "nismo": {
     "stock_id": 3622,
@@ -709,11 +849,15 @@
     "top_kph": 336.6,
     "nm": 653,
     "front": 54.0,
-    "pi": 736
+    "pi": 736,
+    "tires": {
+      "front": "255/40 R20",
+      "rear": "285/35 R20"
+    }
   },
   "amg_one": {
     "stock_id": 3650,
-    "old": "vitello",
+    "old": "tempesta",
     "power": 1.441,
     "speed_pct": 31.0,
     "profile": "zorrusso",
@@ -728,7 +872,11 @@
     "top_kph": 374.8,
     "nm": 950,
     "front": 49.0,
-    "pi": 900
+    "pi": 900,
+    "tires": {
+      "front": "285/35 R19",
+      "rear": "335/30 R20"
+    }
   },
   "nevera": {
     "stock_id": 3625,
@@ -747,7 +895,11 @@
     "top_kph": 415.9,
     "nm": 2360,
     "front": 48.0,
-    "pi": 913
+    "pi": 913,
+    "tires": {
+      "front": "275/35 R20",
+      "rear": "315/35 R20"
+    }
   },
   "elise": {
     "stock_id": 1376,
@@ -766,7 +918,11 @@
     "top_kph": 239.1,
     "nm": 190,
     "front": 39.0,
-    "pi": 589
+    "pi": 589,
+    "tires": {
+      "front": "185/55 R15",
+      "rear": "225/45 R16"
+    }
   },
   "rx7": {
     "stock_id": 4144,
@@ -785,7 +941,11 @@
     "top_kph": 285.6,
     "nm": 294,
     "front": 50.0,
-    "pi": 548
+    "pi": 548,
+    "tires": {
+      "front": "225/50 R16",
+      "rear": "225/50 R16"
+    }
   },
   "gtr97": {
     "stock_id": 4114,
@@ -804,7 +964,11 @@
     "top_kph": 267.7,
     "nm": 353,
     "front": 59.0,
-    "pi": 541
+    "pi": 541,
+    "tires": {
+      "front": "225/50 R16",
+      "rear": "245/50 R16"
+    }
   },
   "contgt": {
     "stock_id": 4067,
@@ -823,7 +987,11 @@
     "top_kph": 352.2,
     "nm": 1000,
     "front": 49.0,
-    "pi": 699
+    "pi": 699,
+    "tires": {
+      "front": "275/35 R22",
+      "rear": "315/30 R22"
+    }
   },
   "valk": {
     "stock_id": 2968,
@@ -842,7 +1010,11 @@
     "top_kph": 402.8,
     "nm": 900,
     "front": 40.0,
-    "pi": 924
+    "pi": 924,
+    "tires": {
+      "front": "265/35 R20",
+      "rear": "325/30 R21"
+    }
   },
   "agera": {
     "stock_id": 2910,
@@ -861,7 +1033,11 @@
     "top_kph": 442.2,
     "nm": 1371,
     "front": 44.0,
-    "pi": 890
+    "pi": 890,
+    "tires": {
+      "front": "265/35 R19",
+      "rear": "345/30 R20"
+    }
   },
   "enzo": {
     "stock_id": 333,
@@ -880,7 +1056,11 @@
     "top_kph": 355.2,
     "nm": 657,
     "front": 44.0,
-    "pi": 755
+    "pi": 755,
+    "tires": {
+      "front": "245/35 R19",
+      "rear": "345/35 R19"
+    }
   },
   "zonda_r": {
     "stock_id": 1175,
@@ -899,7 +1079,11 @@
     "top_kph": 359.2,
     "nm": 710,
     "front": 46.0,
-    "pi": 918
+    "pi": 918,
+    "tires": {
+      "front": "255/35 R19",
+      "rear": "335/30 R20"
+    }
   },
   "sesto": {
     "stock_id": 1392,
@@ -918,7 +1102,11 @@
     "top_kph": 349.6,
     "nm": 540,
     "front": 43.0,
-    "pi": 871
+    "pi": 871,
+    "tires": {
+      "front": "235/35 R19",
+      "rear": "295/30 R19"
+    }
   },
   "supra92": {
     "stock_id": 3411,
@@ -937,7 +1125,11 @@
     "top_kph": 334.1,
     "nm": 1248,
     "front": 49.0,
-    "pi": 759
+    "pi": 759,
+    "tires": {
+      "front": "235/35 R19",
+      "rear": "275/35 R19"
+    }
   },
   "mc12": {
     "stock_id": 391,
@@ -956,7 +1148,11 @@
     "top_kph": 367.9,
     "nm": 652,
     "front": 41.0,
-    "pi": 751
+    "pi": 751,
+    "tires": {
+      "front": "245/35 R19",
+      "rear": "345/35 R19"
+    }
   },
   "r8": {
     "stock_id": 3745,
@@ -975,6 +1171,125 @@
     "top_kph": 357.8,
     "nm": 560,
     "front": 41.0,
-    "pi": 738
+    "pi": 738,
+    "tires": {
+      "front": "245/30 R20",
+      "rear": "305/30 R20"
+    }
+  },
+  "eclips": {
+    "stock_id": 327,
+    "old": "drafter",
+    "power": 1.025,
+    "speed_pct": 7.0,
+    "profile": "sultan",
+    "profile_kg": 1360.0,
+    "bias": 0.24,
+    "axle": 0.5,
+    "drive": "AWD",
+    "stock_name": "1995 Mitsubishi Eclipse GSX",
+    "kg": 1451,
+    "hp": 210,
+    "t60": 6.43,
+    "top_kph": 254.9,
+    "nm": 290,
+    "front": 59.0,
+    "pi": 436,
+    "tires": {
+      "front": "215/55 R16",
+      "rear": "215/55 R16"
+    }
+  },
+  "miata": {
+    "stock_id": 1110,
+    "old": "cheetah2",
+    "power": 1.025,
+    "speed_pct": 0,
+    "profile": "cometretro",
+    "profile_kg": 1340.0,
+    "bias": 0.0,
+    "axle": 0.0,
+    "drive": "RWD",
+    "stock_name": "1994 Mazda MX-5 Miata",
+    "kg": 1057,
+    "hp": 128,
+    "t60": 7.66,
+    "top_kph": 202.1,
+    "nm": 149,
+    "front": 51.0,
+    "pi": 329,
+    "tires": {
+      "front": "185/60 R14",
+      "rear": "185/60 R14"
+    }
+  },
+  "m3_e46": {
+    "stock_id": 383,
+    "old": "schafters",
+    "power": 1.104,
+    "speed_pct": 12.7,
+    "profile": "fr36",
+    "profile_kg": 1520.0,
+    "bias": 0.0,
+    "axle": 0.0,
+    "drive": "RWD",
+    "stock_name": "2005 BMW M3",
+    "kg": 1549,
+    "hp": 333,
+    "t60": 4.47,
+    "top_kph": 283.2,
+    "nm": 355,
+    "front": 50.0,
+    "pi": 554,
+    "tires": {
+      "front": "225/40 R19",
+      "rear": "255/35 R19"
+    }
+  },
+  "c63_amg": {
+    "stock_id": 2471,
+    "old": "drafter",
+    "power": 1.137,
+    "speed_pct": 17.7,
+    "profile": "dominator9",
+    "profile_kg": 1820.0,
+    "bias": 0.0,
+    "axle": 0.0,
+    "drive": "RWD",
+    "stock_name": "2016 Mercedes-AMG C 63 S Coupé",
+    "kg": 1800,
+    "hp": 503,
+    "t60": 3.89,
+    "top_kph": 308.4,
+    "nm": 700,
+    "front": 53.0,
+    "pi": 645,
+    "tires": {
+      "front": "255/35 R19",
+      "rear": "285/30 R19"
+    }
+  },
+  "evo8_mr": {
+    "stock_id": 378,
+    "old": "tailgater2",
+    "power": 1.109,
+    "speed_pct": 10.3,
+    "profile": "sultan",
+    "profile_kg": 1360.0,
+    "bias": 0.24,
+    "axle": 0.5,
+    "drive": "AWD",
+    "stock_name": "2004 Mitsubishi Lancer Evolution VIII MR",
+    "kg": 1410,
+    "hp": 305,
+    "t60": 4.26,
+    "top_kph": 271.5,
+    "nm": 427,
+    "front": 60.0,
+    "pi": 555,
+    "tires": {
+      "front": "235/45 R17",
+      "rear": "235/45 R17"
+    }
   }
 }

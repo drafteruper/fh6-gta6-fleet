@@ -25,7 +25,7 @@ def capacity(game,tool,dest):
         data=bytearray(stock.read_bytes())
     check(hashlib.sha256(data).hexdigest()=='faa598ed0258f1e3e1dc05dd60286b921d79994578916ffedfac813ab9f6e000'
           and struct.unpack_from('<I',data,44420)==(350,), 'Unsupported gameconfig. Stopped before installation.')
-    struct.pack_into('<I',data,44420,400)
+    struct.pack_into('<I',data,44420,350+len(json.loads(Path("native_import/fleet-50.json").read_text())))
     rel='data.rpf/data/gameconfig.zmt'
     (dest/rel).parent.mkdir(parents=True,exist_ok=True)
     (dest/rel).write_bytes(data)
@@ -49,7 +49,7 @@ def main():
     check(mods.is_dir(),'Expected a working LarpCity mods directory.')
     rows=json.loads(Path('native_import/fleet-50.json').read_text())
     catalog=Path('garage-catalog.tsv').read_text(encoding='utf-8-sig').splitlines()
-    check(len(rows)==len(catalog)==50 and {r['model'] for r in rows}=={line.split('\t')[0] for line in catalog},'Catalog mismatch')
+    check(len(rows)==len(catalog)==len({r["model"] for r in rows})>0 and {r['model'] for r in rows}=={line.split('\t')[0] for line in catalog},'Catalog mismatch')
     vcs=w/'studio'
     menu=w/'menu'
     tool=vcs/'third_party/vicerpf/target/release/vicerpf.exe'
@@ -64,7 +64,7 @@ def main():
     import fh6tunnel
     for row in rows:
         fh6tunnel.find_fh6_zip(row['source'])
-    print('Found all 50 source archives.')
+    print(f'Found all {len(rows)} source archives.')
     if args.action=='check':return
     check('larp.exe' not in subprocess.check_output(['tasklist','/fo','csv'],text=True,errors='replace').lower(),'Close LarpCity first.')
     w.mkdir(parents=True,exist_ok=True)
@@ -85,7 +85,7 @@ def main():
     from versioning import verify
     verify(build)
     run(sys.executable,'-B','fleet_verify.py',build)
-    check((w/'garage-cards.rgba').stat().st_size==50*320*144*4 and asi.is_file(),'Incomplete garage')
+    check((w/'garage-cards.rgba').stat().st_size==len(rows)*320*144*4 and asi.is_file(),'Incomplete garage')
     if args.action=='build':
         print('Verified build. Run install to deploy.')
         return

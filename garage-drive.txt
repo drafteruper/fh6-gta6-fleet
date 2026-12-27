@@ -48,3 +48,8 @@ sesto AWD
 supra92 RWD
 mc12 RWD
 r8 AWD
+eclips AWD
+miata RWD
+m3_e46 RWD
+c63_amg RWD
+evo8_mr AWD

@@ -1329,5 +1329,141 @@
     "allow_static_lid": true,
     "side_hinge": true,
     "direct_seat": false
+  },
+  {
+    "model": "eclips",
+    "source": "MIT_EclipseGSX_95",
+    "donor": "drafter",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1515,
+    "rear_track_mm": 1510
+  },
+  {
+    "model": "miata",
+    "source": "MAZ_Miata_94",
+    "donor": "cheetah2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1410,
+    "rear_track_mm": 1430
+  },
+  {
+    "model": "m3_e46",
+    "source": "BMW_E46M3_05",
+    "donor": "schafters",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1508,
+    "rear_track_mm": 1525,
+    "front_outward_mm": -26.8
+  },
+  {
+    "model": "c63_amg",
+    "source": "MER_C63AMGCoupe_16",
+    "donor": "drafter",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "omit_lid_supports": true,
+    "allow_static_lid": true,
+    "side_hinge": true,
+    "direct_seat": false,
+    "front_track_mm": 1636,
+    "rear_track_mm": 1592
+  },
+  {
+    "model": "evo8_mr",
+    "source": "MIT_LancerEvoVIIIMR_04",
+    "donor": "tailgater2",
+    "offset_mm": {
+      "seat_dside_f": [
+        0,
+        0,
+        0
+      ],
+      "seat_pside_f": [
+        0,
+        0,
+        0
+      ],
+      "steeringwheel": [
+        0,
+        0,
+        0
+      ]
+    },
+    "require_four_doors": true
   }
 ]
