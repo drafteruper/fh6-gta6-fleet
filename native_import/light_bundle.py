@@ -73,7 +73,11 @@ def light_bundle(base,works,output,tool,game,stock=None):
             from fit import Rig
             model_file=fragments[n+'.zft']
 
-            if align_lamps(n,work/n,pts,baseline,Rig(bytearray(model_file.read_bytes()))):
+            rig=Rig(bytearray(model_file.read_bytes()))
+            from beam_fit import align_popup_emitters
+            if align_popup_emitters(rig,work/n/'detail',pts,cls,n):
+                methods+=', articulated lamp pair'
+            if align_lamps(n,work/n,pts,baseline,rig):
                 methods+=', source plate'
             changed=np.any(pts!=baseline,axis=1)
             require(changed.any(),'no lights fitted: '+n)
@@ -94,10 +98,28 @@ def light_bundle(base,works,output,tool,game,stock=None):
         classes[str(path)]=list(pairs)
         (dst/path).write_bytes(data)
         man['files'][i]=path.as_posix()
+    from optical_profile import fit_metadata
+    for rel in man['files']:
+        if rel.endswith('/vehicleinfo.zmt'):
+            name=Path(rel).parent.name
+            if name in optics:
+                fit_metadata(dst/rel,name,optics[name])
     # Update the final copies after all fragment and class records have been emitted.
     for n,work in works.items():
         files=[dst/fragments[n+suffix+'.zft'].relative_to(base) for suffix in ('','_hi','_mid')]
         beams[n]=fit_beams(files,work/n/'detail',highs[n],optics[n])
+        from optical_profile import GLARE, synchronize_lamps
+        prefixes=()
+        if n in GLARE or n=='viper_acr':
+            prefixes=('headlight_', 'headlight_hi_')
+        if n in ('ferrari_f8','lex_lfa'):
+            prefixes+=('taillight_', 'brakelight_')
+        if prefixes:
+            data=bytearray(files[0].read_bytes())
+            moved=synchronize_lamps(data,prefixes)
+            if moved:
+                files[0].write_bytes(data)
+                print('Synchronized rest pose',n,len(moved),flush=True)
     (output/'beam-fit.json').write_text(json.dumps(beams,indent=2))
     require(seen==set(works),'missing lamps '+str(set(works)-seen))
     (dst/'vicerpf-mod.json').write_text(json.dumps(man,indent=2))

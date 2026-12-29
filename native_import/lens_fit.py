@@ -353,6 +353,10 @@ def secondary(q,glass,source,d):
         distance=np.linalg.norm(q-target)
         if distance<=2:return q,'emitter'
         if distance<=35:return target,'refitted'
+    # At a tangent the longitudinal ray can miss even with the sample
+    # on the glass rim. Only accept sub-millimetre surface contact.
+    if glass is not None and d<0 and np.linalg.norm(delta)<0.5:
+        return outer-[0,d*2,0],'refitted'
     return q,'unresolved'
 
 def wrapped_tail(folder,side,count):

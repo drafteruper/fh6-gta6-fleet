@@ -44,11 +44,15 @@ def build(spec,folder):
             return False
         return keep(piece)
     def plan(split,vehicle,scene):
+        from lid_fit import recover
+        recover(split,scene,work)
         from details import prepare
         prepare(split,scene,work/'detail',spec)
         from fleet_fit import recover_carbon
-        from source_optics import bind
+        from source_optics import bind, bumper_reflectors, split_stop_strip
         bind(split,scene,work/'detail',spec)
+        bumper_reflectors(split,work/'detail',spec['donor'])
+        split_stop_strip(split,scene,work/'detail',spec['donor'])
         recover_carbon(work,split,spec)
         if not any(x.get('on') in ('boot','boot_mesh') for x in split['parts']):
             require(spec.get('allow_static_lid',False),'donor lacks an opening trunk or lid was not separated')
@@ -65,12 +69,13 @@ def build(spec,folder):
         split['source_anchors']=locate(tunnel.find_fh6_zip(spec['source']),split)
         import steering
         steering.bind(split,scene)
-        from lid_fit import bind_lids
+        from lid_fit import bind_lids,line_panels
         if spec.get('popup'):
             import popup
             popup.bind(work,split,scene,tunnel.find_fh6_zip(spec['source']))
         # Isolate the popup islands before converting source lid names to donor joints.
         bind_lids(split,scene)
+        line_panels(split,work/"parts")
         door_names={'door_'+side+'_'+end for side in ('dside','pside') for end in ('f','r')}
         if spec.get('require_four_doors') or door_names.issubset(split['source_anchors']):
             for finish in ('paint','glass'):
@@ -88,6 +93,9 @@ def build(spec,folder):
                     if a['from'] in looks:a['look']=looks[a['from']]
         for a in added:
             if a['file'] in looks:a['finish']=looks[a['file']]
+        if spec.get('fit_bonnet_options'):
+            from lid_fit import fit_bonnet_options
+            fit_bonnet_options(result, donor, split['lid_targets']['bonnet'])
         return result,added,hidden
     tunnel.keep_piece=keep_mechanics
     tunnel.build_plan=plan
@@ -167,7 +175,7 @@ def process(spec,src,report,folder):
     log=folder/(name+'.check.txt')
     with log.open('w') as fp:
         subprocess.run([tunnel.VICERPF,'mod','check',tunnel.GAME,target],stdout=fp,stderr=subprocess.STDOUT,check=True)
-    (folder/(name+'.json')).write_text(json.dumps(dict(config=spec,hidden_shock_visuals=report.get('hidden_shock_visuals'),animated_steering=report.get("animated_steering"),right_hand_drive=bool(report.get('right_hand_drive')),handling=handling,road_wheels=road,cabin_check=cabin,door_checks=door_checks,roof_material=report.get('roof_material'),metadata_normalized=normalized,lid_targets=report.get("lid_targets",{}),wheel_check=wheel_check,source_plate=report.get("source_plate"),track=track,ride_height=report['ride_height'],guides=report.get("guides"),source_anchors=report.get('source_anchors'),issues=sorted(set(report.get('issues',[]))),normal_repairs=report.get('normal_repairs'),rig=rig,fit=report['fit'],source=report['modelWheels'],donor=report['donorWheels']),indent=2))
+    (folder/(name+'.json')).write_text(json.dumps(dict(config=spec,hidden_shock_visuals=report.get('hidden_shock_visuals'),animated_steering=report.get("animated_steering"),right_hand_drive=bool(report.get('right_hand_drive')),handling=handling,road_wheels=road,cabin_check=cabin,door_checks=door_checks,roof_material=report.get('roof_material'),metadata_normalized=normalized,swapped_lids=bool(report.get("swapped_lids")),lid_targets=report.get("lid_targets",{}),wheel_check=wheel_check,source_plate=report.get("source_plate"),track=track,ride_height=report['ride_height'],guides=report.get("guides"),source_anchors=report.get('source_anchors'),issues=sorted(set(report.get('issues',[]))),normal_repairs=report.get('normal_repairs'),rig=rig,fit=report['fit'],source=report['modelWheels'],donor=report['donorWheels']),indent=2))
     anchors=next(iter(rig.values()))
     wb=lambda field:round(sum(anchors['wheel_'+s][field][1]*k/2 for s,k in [('lf',1),('rf',1),('lr',-1),('rr',-1)]),1)
     return [name,spec['donor'],wb(1),wb(2),'1 / 1 / 1','pass',' | '.join(report['fit']['warnings'])]

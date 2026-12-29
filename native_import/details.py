@@ -102,8 +102,9 @@ def prepare(report,scene,dest,spec):
             require(tris.max()<=np.iinfo(idx.dtype).max,'too many bay vertices')
             save(file,base,attrs,tris.astype(idx.dtype))
             parts.append(dict(name=file.stem,finish=mat,file=str(file),triangles=len(tris),on=None))
-    from badges import add
+    from badges import add,relief
     add(parts,dest,spec['model'],issues)
+    relief(parts,dest,spec['model'],issues)
     if shell:
         skin=np.concatenate(shell)
         for key,sign in [('plate_f',1),('plate_r',-1)]:
@@ -121,7 +122,9 @@ def anchors(rig,report,profile):
     result={}
     targets=dict(report.get('anchors',{}))
     targets.update({n:v for n,v in report.get('source_anchors',{}).items() if n.startswith('door_')})
-    if not report.get('swapped_lids') and 'boot' in rig.names and 'boot' in report.get('source_anchors',{}):targets['boot']=report['source_anchors']['boot']
+    # A rejected source anchor must not re-enter via the original split.
+    if 'lid_targets' in report:
+        for joint in ('bonnet','boot'):targets.pop(joint,None)
     targets.update(report.get("lid_targets",{}))
     # Allow long donor-to-source travel only for a complete mirrored pair of pods.
     pod_keys=['headlightcase_lf','headlightcase_rf','headlight_l','headlight_r']
@@ -174,6 +177,7 @@ def anchors(rig,report,profile):
             goal=np.array(profile.get('anchor_mm',{}).get(name,center+[old[0],-8,81]),float)
             if np.max(abs(goal-old))<350:result[name]=[name,old.tolist(),goal.tolist()]
     return result
+
 
 
 

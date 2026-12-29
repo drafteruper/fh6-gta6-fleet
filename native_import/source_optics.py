@@ -251,6 +251,8 @@ def bind(report,scene,dest,spec):
             doc,attrs,idx=read(part['file'])
             pos=attrs['POSITION'][:,[0,2,1]]*[1000,-1000,1000]
             strip=rear_strip(pos,idx,side)
+            if strip is None and spec['donor']=='zorrusso':
+                strip=round_lens_shells(pos,idx)
             if strip is None:break
             mask=strip[0].copy()
             entry=next((t for t in changes if t[0] is part),None)
@@ -290,3 +292,101 @@ def bind(report,scene,dest,spec):
             part['triangles']=int(keep.sum())
         else:parts.remove(part)
     require(total==sum(x['triangles'] for x in parts),'optic split lost triangles')
+
+def bumper_reflectors(report, dest, donor=None):
+    """Keep paired narrow bumper inserts out of the emissive tail material."""
+    from details import read, save
+    # Zorrusso's tail shader also lights passive red inserts during braking.
+    # Its wide bumper returns can sit farther below the nearest tail lens.
+    wide=donor=='zorrusso'
+    pairs=[]
+    for side in 'lr':
+        name='taillight_'+side
+        part=next((p for p in report['parts'] if p['name']==name),None)
+        guides=list(dest.glob('*_source_tail_'+side+'.glb'))
+        if wide and not guides:guides=list(dest.glob('*_source_outerglass_'+side+'.glb'))
+        if not part or not guides:return
+        guide=np.vstack([read(f)[1]['POSITION'] for f in guides])*1000
+        doc,a,idx=read(part['file'])
+        v=a['POSITION']*1000
+        # Only consider isolated outboard strips shortly below the actual LED.
+        z=guide[:,1].min()
+        keep=(v[:,1]<z-90)&(v[:,1]>z-(330 if wide else 240))&(abs(v[:,0])>(300 if wide else 260))&(abs(v[:,0])<900)&(v[:,2]>1800)
+        mask=keep[idx].all(1)
+        if not mask.any() or mask.all() or np.any(keep[idx].any(1)!=mask):return
+        p=v[idx[mask]].reshape(-1,3)
+        width,height,depth=np.ptp(p,axis=0)
+        if wide:
+            if not (120<width<330 and 8<height<53 and width>3.75*height and depth<155):return
+        elif not (125<width<330 and 8<height<48 and width>4*height and depth<95):return
+        center=(p.min(0)+p.max(0))/2
+        allowance=145 if wide else 0
+        if not guide[:,0].min()-allowance<center[0]<guide[:,0].max()+allowance:return
+        pairs.append((part,doc,a,idx,mask,abs(center)))
+    if np.max(abs(pairs[0][-1]-pairs[1][-1]))>20:return
+    for part,doc,a,idx,mask,_ in pairs:
+        f=dest/('reflector_'+part['name']+'.glb')
+        save(f,doc,a,idx[mask])
+        save(Path(part['file']),doc,a,idx[~mask])
+        part['triangles']=int((~mask).sum())
+        report['parts'].append(dict(name=f.stem,file=str(f),finish='plastic',
+                                   look='plastic',on='bodyshell',triangles=int(mask.sum())))
+
+def split_stop_strip(report, scene, dest, donor):
+    """Bind a verified center stop strip to the donor's independent brake shader."""
+    if donor!='zorrusso' or not any(p['name']=='brakelight_m' for p in scene['pieces']):return
+    from details import read,save
+    from reference_lamps import center_strip
+    guide=center_strip(dest,25)
+    if guide is None:return
+    xyz=guide[:,[0,2,1]]*[1000,1000,-1000]
+    halves=[]
+    for side in 'lr':
+        part=next((p for p in report['parts'] if p['name']=='taillight_'+side),None)
+        if not part:return
+        doc,a,idx=read(part['file'])
+        pos=a['POSITION']*1000
+        pad=np.array([38,26,60])
+        close=((pos>=xyz.min(0)-pad)&(pos<=xyz.max(0)+pad)).all(1)
+        mask=close[idx].all(1)
+        if not mask.any() or mask.all() or np.any(close[idx].any(1)!=mask):return
+        if np.ptp(pos[idx[mask],0])<.40*np.ptp(xyz[:,0]):return
+        halves.append((part,doc,a,idx,mask))
+    for part,doc,a,idx,mask in halves:
+        path=dest/('stop_'+part['name']+'.glb')
+        save(path,doc,a,idx[mask])
+        save(Path(part['file']),doc,a,idx[~mask])
+        part['triangles']=int((~mask).sum())
+        report['parts'].append(dict(part,name=path.stem,file=str(path),look='brakelight_m',
+                                    on='bodyshell',triangles=int(mask.sum())))
+
+def round_lens_shells(pos,idx):
+    """Recover a three-lens cluster when material splits differ across sides."""
+    from covers import groups
+    ids=groups(idx,len(pos))
+    caps=[]
+    for j in np.unique(ids):
+        t=pos[idx[ids==j]]
+        lo,hi=t.min((0,1)),t.max((0,1))
+        w,d,h=hi-lo
+        if (45<w<110 and abs(h-w)<4 and d<11 and hi[1]<-1200
+                and abs(t[:,:,0].mean())>450 and len(t)>=60):
+            caps.append((j,(lo+hi)/2,w))
+    # Two small round covers and a larger center with concentric rings.
+    if len(caps)!=4:return None
+    rings=sorted(caps,key=lambda x:x[2])
+    if not (rings[1][2]<60<rings[2][2] and rings[3][2]>85):return None
+    if np.linalg.norm((rings[2][1]-rings[3][1])[[0,2]])>5:return None
+    centers=np.array([r[1] for r in rings[:3]])
+    if np.ptp(centers[:,0])<120 or np.ptp(centers[:,2])<70:return None
+    mask=np.zeros(len(idx),bool)
+    for j in np.unique(ids):
+        t=pos[idx[ids==j]]
+        lo,hi=t.min((0,1)),t.max((0,1))
+        c=(lo+hi)/2
+        w,d,h=hi-lo
+        if (w<25 or abs(w-h)>5 or d>60):continue
+        if any(np.linalg.norm((c-p)[[0,2]])<6 and -8<c[1]-p[1]<22 for p in centers):
+            mask[ids==j]=True
+    return mask,centers
+

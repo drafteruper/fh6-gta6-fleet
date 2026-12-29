@@ -54,7 +54,21 @@ class Rig:
         return self.world[self.index(name),3,:3]*1000
     def move(self,name,delta,kind):
         delta=np.asarray(delta,dtype=float)
-        if kind=='paired_popup':
+        if kind=='direct_forward':
+            require(name in ('seat_dside_f','seat_pside_f') and delta.shape==(3,)
+                    and np.isfinite(delta).all() and 450<delta[1]<=550
+                    and max(abs(delta[0]),abs(delta[2]))<=450
+                    and self.names[self.parents[self.index(name)]].endswith('_mover'),
+                    'invalid long travel seat anchor')
+            self.validate_offset(name,delta,'seat_forward')
+            return self._move(name,delta,'anchor')
+        if kind=='popup_aux':
+            # Only unparented-to-pod optical anchors, never the pod mesh.
+            require(name in ('headlight_m','headlight_m1','foglight_lf','foglight_rf','foglight_m','foglight_m1')
+                    and delta.shape==(3,) and np.isfinite(delta).all() and np.all(abs(delta)<=[240,750,430])
+                    and all(self.names[i]==name+'_glass' for i,p in enumerate(self.parents) if p==self.index(name)),'invalid popup auxiliary lamp travel')
+            kind='anchor'
+        elif kind=='paired_popup':
             require(name in ('headlightcase_lf','headlightcase_rf','headlight_l','headlight_r')
                     and delta.shape==(3,) and np.isfinite(delta).all() and np.all(abs(delta)<=[220,620,240]),
                     'invalid paired lamp travel')
@@ -199,6 +213,11 @@ def fit_package(src,dest,split,cfg):
             if joint in ('seat_dside_f','seat_pside_f') and (cfg.get('direct_seat') or (rig.names[rig.parents[rig.index(joint)]].endswith('_mover') and max(abs(offset))<=450 and cfg.get('auto_direct',True))):
                 require(rig.names[rig.parents[rig.index(joint)]].endswith('_mover'),'expected animated seat parent')
                 kind='anchor'
+            # Animation resets a seat mover to donor space. Extend the
+            # direct anchor treatment to verified long forward corrections.
+            if (kind=='seat_forward' and offset[1]>450 and cfg.get('auto_direct',True)
+                    and rig.names[rig.parents[rig.index(joint)]].endswith('_mover')):
+                kind='direct_forward'
             root=rig.move(joint,offset,kind) if any(offset) else joint
             if joint in ('seat_dside_f','seat_pside_f') and cfg.get('seat_height_on_base'):
                 require(kind=='anchor','seat height requires direct anchor placement')

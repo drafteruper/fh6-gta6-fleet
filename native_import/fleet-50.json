@@ -167,11 +167,10 @@
   },
   {
     "model": "amg_gt",
-    "allow_static_lid": true,
     "front_track_mm": 1712,
     "rear_track_mm": 1734,
     "source": "MER_AMGGT_15",
-    "donor": "coquette2",
+    "donor": "carbonizzare",
     "offset_mm": {
       "seat_dside_f": [
         0,
@@ -223,7 +222,7 @@
   {
     "model": "mc20",
     "source": "MAS_MC20_22",
-    "donor": "banshee",
+    "donor": "vigero3",
     "offset_mm": {
       "seat_dside_f": [
         0,
@@ -241,11 +240,8 @@
         0
       ]
     },
-    "rear_outward_mm": -67,
-    "drop_axles_mm": [
-      12,
-      8
-    ]
+    "front_outward_mm": 6,
+    "rear_outward_mm": 25
   },
   {
     "model": "ferrari_488p",
@@ -472,7 +468,7 @@
       ]
     },
     "source": "TOY_SupraGR_20",
-    "donor": "coquette2",
+    "donor": "penumbra",
     "offset_mm": {
       "seat_dside_f": [
         0,
@@ -490,8 +486,7 @@
         0
       ]
     },
-    "omit_lid_supports": true,
-    "allow_static_lid": true
+    "omit_lid_supports": true
   },
   {
     "model": "bmw_i8",
@@ -669,7 +664,7 @@
   {
     "model": "viper_acr",
     "source": "DOD_ViperACR_16",
-    "donor": "coquette2",
+    "donor": "carbonizzare",
     "offset_mm": {
       "seat_dside_f": [
         0,
@@ -688,7 +683,6 @@
       ]
     },
     "omit_lid_supports": true,
-    "allow_static_lid": true,
     "side_hinge": true,
     "direct_seat": false,
     "front_track_mm": 1667.6,
@@ -914,7 +908,7 @@
     "model": "zr1",
     "lock_donor": true,
     "source": "CHE_CorvetteZR1_19",
-    "donor": "coquette2",
+    "donor": "carbonizzare",
     "offset_mm": {
       "seat_dside_f": [
         0,
@@ -933,7 +927,6 @@
       ]
     },
     "omit_lid_supports": true,
-    "allow_static_lid": true,
     "side_hinge": true,
     "direct_seat": false
   },
@@ -1388,6 +1381,7 @@
   },
   {
     "model": "m3_e46",
+    "fit_bonnet_options": true,
     "source": "BMW_E46M3_05",
     "donor": "schafters",
     "offset_mm": {

@@ -22,14 +22,21 @@ def triangles(j,b,prim):
     # Exact triangles from the same converter. Do not cut unrelated panels by bounding box.
     return idx,pos[idx].reshape(-1,9).view('V36').ravel()
 def split_lid(archive,source,run_core):
+    for label in ('Trunk','Hood'):
+        isolate(archive,source,run_core,label)
+
+def isolate(archive,source,run_core,label):
+    key=label.lower()
     j,b=glb(source)
-    if any(x.get('name')=='Trunk' for x in j['nodes']):return
-    subset=source.with_suffix('.trunk.zip')
+    if any(x.get('name')==label for x in j['nodes']):return
+    subset=source.with_suffix('.'+key+'.zip')
     with zipfile.ZipFile(archive) as z,zipfile.ZipFile(subset,'x') as sub:
         for name in z.namelist():
             k=name.lower().replace(chr(92),'/')
-            if k.endswith('.carbin') or ('/trunk/' in k and k.endswith('.modelbin')):sub.writestr(name,z.read(name))
-    lid=source.with_suffix('.trunk.glb')
+            if k.endswith('.carbin') or (('/'+key+'/') in k and k.endswith('.modelbin')):sub.writestr(name,z.read(name))
+    lid=source.with_suffix('.'+key+'.glb')
+    with zipfile.ZipFile(subset) as z:
+        if not any(x.lower().endswith('.modelbin') for x in z.namelist()):return
     run_core(['forza-car',str(subset),'--out',str(lid)],'Isolate stock trunk assembly')
     doc,raw=glb(lid)
     keys=np.concatenate([triangles(doc,raw,m['primitives'][0])[1] for m in doc['meshes']])
@@ -48,10 +55,10 @@ def split_lid(archive,source,run_core):
         if not mask.any():continue
         count+=int(mask.sum())
         if mask.all():
-            node['name']=m['name']='Trunk';continue
-        new=copy.deepcopy(m);new['name']='Trunk'
+            node['name']=m['name']=label;continue
+        new=copy.deepcopy(m);new['name']=label
         reindex(new['primitives'][0],idx[mask]);reindex(prim,idx[~mask])
         j['scenes'][0]['nodes'].append(len(j['nodes']))
-        j['nodes'].append(dict(mesh=len(j['meshes']),name='Trunk'));j['meshes'].append(new)
-    require(count>0,'no movable trunk identified')
+        j['nodes'].append(dict(mesh=len(j['meshes']),name=label));j['meshes'].append(new)
+    if count==0:return
     save(source,j,b)

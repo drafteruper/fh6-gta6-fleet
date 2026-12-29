@@ -39,7 +39,12 @@ for n in (z/'garage-active.txt').read_text().splitlines():
   wheel_rows.append(dict(model=n,rim=road['rim'],tyre=road['tyre'],trims=len(actual),repaired=road['completed'],
                          **{key:val.get('overhang_mm') for key,val in w.items()}))
  seat=r['cabin_check'].get('seat_dside_f',{})
- rows.append(dict(model=n,variants=len(diff),wheelbase_error_mm=max(diff,key=abs),joint_delta_mm=str(err) if err else '',RHD=r['right_hand_drive'],headroom_mm=seat.get('fitted_mm'),reach_mm=seat.get('wheel_reach_mm'),plate_source=bool(r['source_plate']),rim=r['road_wheels'].get('status'),arch=' / '.join(str(x.get('overhang_mm')) for x in w.values()),wheel_flags=', '.join(sorted(set(a for x in w.values() for a in x['review']))),lamp_groups=len(l),unresolved=sum(int(x['unresolved']) for x in l),beam=b.get('review',''),notes=' | '.join(r['issues'])))
+ # Static rig agreement can hide a donor animation that resets the seat.
+ displacement=seat.get('donor_delta_y_mm')
+ if displacement is not None and abs(displacement)>450:
+  print('Check seated driver in game',n,'donor fore-aft difference (mm)',displacement)
+
+ rows.append(dict(model=n,variants=len(diff),wheelbase_error_mm=max(diff,key=abs),joint_delta_mm=str(err) if err else '',RHD=r['right_hand_drive'],headroom_mm=seat.get('fitted_mm'),donor_delta_y_mm=displacement,reach_mm=seat.get('wheel_reach_mm'),plate_source=bool(r['source_plate']),rim=r['road_wheels'].get('status'),arch=' / '.join(str(x.get('overhang_mm')) for x in w.values()),wheel_flags=', '.join(sorted(set(a for x in w.values() for a in x['review']))),lamp_groups=len(l),unresolved=sum(int(x['unresolved']) for x in l),beam=b.get('review',''),notes=' | '.join(r['issues'])))
 if wheel_rows:
  with (z/'wheel-audit.csv').open('w',newline='') as fp:
   writer=csv.DictWriter(fp,fieldnames=list(wheel_rows[0]))

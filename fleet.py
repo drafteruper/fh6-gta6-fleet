@@ -93,7 +93,9 @@ def main():
     capacity(game,tool,cap)
     run(tool,'mod','check',game,build/'cars20')
     ui=Path(os.environ['LOCALAPPDATA'])/'ViceSuite/VImenu'
-    targets={asi:mods/'VImenu.asi',build/'garage-active.txt':ui/'garage-active.txt',w/'garage-cards.rgba':ui/'garage-cards.rgba'}
+    mapping=build/'garage-rear-engine.txt'
+    mapping.write_text(''.join(row['model']+'\n' for row in rows if json.loads((build/(row['model']+'.json')).read_text()).get('swapped_lids')),encoding='ascii')
+    targets={mapping:ui/mapping.name,asi:mods/'VImenu.asi',build/'garage-active.txt':ui/'garage-active.txt',w/'garage-cards.rgba':ui/'garage-cards.rgba'}
     for name in ['garage-catalog.tsv','garage-drive.txt','garage-performance.txt','garage-ratings.txt']:
         targets[root/name]=ui/name
     if not (mods/'vicerpf_mods.dll').exists():

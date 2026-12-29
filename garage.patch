@@ -81,7 +81,7 @@ index 6328a1d..43570b2 100644
 +        const bool garageDown=focused && (tapped || Input::RealKeyDown(VK_OEM_5) || Input::RealKeyDown(VK_OEM_102));
 +        static bool labHeld=false;
 +        const bool labTap=Input::LabTapped();
-+        const bool down=focused && (labTap || Input::RealKeyDown(VK_OEM_6));
++        const bool down=focused && (labTap || Input::RealKeyDown(VK_F6));
 +        const bool labPress=down&&!labHeld&&!textInputActive;
 +        labHeld=down;
 +        if(labPress){
@@ -116,7 +116,7 @@ index 3b7b275..cf7af02 100644
      if (g_shutdown.load(std::memory_order_relaxed)) {
          return CallOriginal(h, msg, w, l);
      }
-+    if(msg==WM_KEYDOWN && w==VK_OEM_6 && !(l & (1<<30)))g_labTap.store(true);
++    if(msg==WM_KEYDOWN && w==VK_F6 && !(l & (1<<30)))g_labTap.store(true);
 +    if(msg==WM_KEYDOWN && (w==VK_OEM_5 || w==VK_OEM_102) && !(l & (1<<30)))g_garageTap.store(true);
      // Our hotkeys never reach the game. Key-ups always do (see below).
      if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) &&
@@ -144,7 +144,7 @@ index f7e47a2..1cd5b98 100644
  
  // Unconditionally polls hardware keyboard (GetAsyncKeyState trampoline) and XInput slots 0..3
 diff --git a/src/menu.cpp b/src/menu.cpp
-index f17ee91..00e1662 100644
+index f17ee91..7004453 100644
 --- a/src/menu.cpp
 +++ b/src/menu.cpp
 @@ -1,3 +1,5 @@
@@ -153,7 +153,7 @@ index f17ee91..00e1662 100644
  // SPDX-License-Identifier: GPL-3.0-or-later
  #include "menu.h"
  
-@@ -996,6 +998,410 @@ void TextBox(const char* id, const char* hint, char* buf, size_t size, float x,
+@@ -996,6 +998,424 @@ void TextBox(const char* id, const char* hint, char* buf, size_t size, float x,
  
  } // namespace
  
@@ -248,7 +248,13 @@ index f17ee91..00e1662 100644
 + auto& ui=inspection;
 + ui.lastView=-1;ui.deadline=ImGui::GetTime()+25;
 + LogGarage("Lab request "+ui.ids[ui.index]);
-+ Send(SandboxCmd::FleetLab,1,ui.panels?1:0,ui.ids[ui.index]);
++ bool reversed=false;
++ if(ui.panels){
++    std::ifstream map(garageLog.parent_path()/L"garage-rear-engine.txt");
++    std::string id;
++    while(map>>id)if(id==ui.ids[ui.index]){reversed=true;break;}
++ }
++ Send(SandboxCmd::FleetLab,1,ui.panels?(reversed?2:1):0,ui.ids[ui.index]);
 +}
 +void DrawInspection(const MenuInput& nav,const SandboxSnapshot& state){
 + auto& ui=inspection;
@@ -259,6 +265,14 @@ index f17ee91..00e1662 100644
 + const char* lights[]={"Low beams","High beams","Tail","Brake","Left","Right"};
 + const char* panels[]={"Front","Hood","Rear","Trunk","Left","Right"};
 + auto labels=ui.panels?panels:lights;
++ if(ready && ui.panels && (state.labView==1||state.labView==3) && !state.panelReading.empty()){
++    static std::string previous;
++    const auto reading=name+" "+labels[state.labView]+" "+state.panelReading;
++    if(reading!=previous && !garageLog.empty()){
++       std::ofstream(garageLog.parent_path()/L"fleet-panel.log",std::ios::app)<<GetTickCount64()<<" "<<reading<<"\n";
++       previous=reading;
++    }
++ }
 + if(ready && ui.lastView!=state.labView){
 +    ui.lastView=state.labView;ui.next=now+(state.labView==0?2.75:1.85);
 +    LogGarage("Lab view "+name+" "+labels[state.labView]+" "+state.status);
@@ -313,7 +327,7 @@ index f17ee91..00e1662 100644
 +    }else ui.automatic=false;
 +    if(!ui.automatic)ImGui::TextUnformatted("Stopped. Check the car and clear the area before retrying.");
 + }
-+ leave=ImGui::Button("]  Exit lab");
++ leave=ImGui::Button("F6  Exit lab");
 + if(ui.automatic){ImGui::SameLine();ImGui::Text("%d remaining",ui.remaining);}
 + if(ready&&!ui.automatic){
 +   if(ImGui::BeginCombo("##model",name.c_str())){
@@ -564,7 +578,7 @@ index f17ee91..00e1662 100644
  void LoadFonts() {
      ImGuiIO& io = ImGui::GetIO();
      io.Fonts->Clear();
-@@ -1022,6 +1428,7 @@ void LoadFonts() {
+@@ -1022,6 +1442,7 @@ void LoadFonts() {
      if (!g_script) g_script = add(L"segoesc.ttf", false);
      if (!g_script) g_script = g_body;
      io.FontDefault = g_body;
@@ -572,7 +586,7 @@ index f17ee91..00e1662 100644
  }
  
  void ReleaseFonts() {
-@@ -1052,6 +1459,15 @@ void Render(bool* open, Config& config) {
+@@ -1052,6 +1473,15 @@ void Render(bool* open, Config& config) {
  
      const ImGuiIO& io = ImGui::GetIO();
      MenuInput nav = Input::PollMenu(std::clamp(io.DeltaTime, 0.001f, 0.1f), io.WantTextInput);
@@ -588,7 +602,7 @@ index f17ee91..00e1662 100644
      if (g_capture != Capture::None) {
          if (nav.back) {
              g_capture = Capture::None;
-@@ -1449,3 +1865,4 @@ void Render(bool* open, Config& config) {
+@@ -1449,3 +1879,4 @@ void Render(bool* open, Config& config) {
  }
  
  } // namespace vc::Menu
@@ -634,7 +648,7 @@ index cf70caf..8abe158 100644
                                        vise::Vec3 pos, float maxDist, size_t maxResults) noexcept {
      std::vector<NearbyPed> out;
 diff --git a/src/sandbox.cpp b/src/sandbox.cpp
-index 2cdcfec..748cf19 100644
+index 2cdcfec..5ba5e9d 100644
 --- a/src/sandbox.cpp
 +++ b/src/sandbox.cpp
 @@ -283,13 +283,58 @@ void Sandbox::Tick(const vise_host_api_v1* host,
@@ -808,7 +822,7 @@ index 2cdcfec..748cf19 100644
 +                (void)vise::game::NativeInvoker(host).invoke_void(N::VEHICLE::SET_VEHICLE_BRAKE_LIGHTS,labOld_,false);
 +            } else break;
 +            lab_.target={};lab_.age=0;lab_.view=0;
-+            lab_.panels=cmd.b==1;
++            lab_.panels=cmd.b!=0;lab_.reversed=cmd.b==2;
 +            if(lab_.panels){lab_.night=snap_.labNight=false;if(frozenMinute_>=0)frozenMinute_=720;}
 +            snap_.labReady=false;snap_.labModel=cmd.text;
 +            StartSpawn(host,cmd.text);
@@ -874,7 +888,7 @@ index 2cdcfec..748cf19 100644
      spawn_.pos.z += 0.5f;
      LogF(host,
           "spawn: aim from %s at (%.2f, %.2f, %.2f): GET_ENTITY_HEADING=%.3f rot.z=%.3f forward=(%.3f, %.3f, %.3f) "
-@@ -1418,6 +1569,116 @@ bool Sandbox::AimSpawn(const vise_host_api_v1* host) noexcept {
+@@ -1418,6 +1569,136 @@ bool Sandbox::AimSpawn(const vise_host_api_v1* host) noexcept {
      return true;
  }
  
@@ -963,12 +977,32 @@ index 2cdcfec..748cf19 100644
 +    // The streamed vehicle replaces the placeholder after the first command.
 +    // Keep the selected front mode applied while inspecting the headlights.
 +    if(panel){
++        auto inv=vise::game::NativeInvoker(host);
++        const int lid=((v==1)!=lab_.reversed)?4:5;
 +        if(!snap_.labReady||v!=snap_.labView){
-+            auto inv=vise::game::NativeInvoker(host);
++            lab_.viewAge=0;
++            lab_.checkStep=0;
++            snap_.panelReading.clear();
 +            Vehicle(host,vehicle_).set_lights(1);
-+            if(v==1||v==3)inv.invoke_void(N::VEHICLE::SET_VEHICLE_DOOR_OPEN,vehicle_,v==1?4:5,false,false);
-+            else if(v==2)inv.invoke_void(N::VEHICLE::SET_VEHICLE_DOOR_SHUT,vehicle_,4,true);
++            if(v==1||v==3)inv.invoke_void(N::VEHICLE::SET_VEHICLE_DOOR_OPEN,vehicle_,lid,false,true);
++            else if(v==2)inv.invoke_void(N::VEHICLE::SET_VEHICLE_DOOR_SHUT,vehicle_,lab_.reversed?5:4,true);
 +            snap_.status="Inspection active";
++        }
++        if(lab_.staged && (v==1||v==3)){
++            lab_.viewAge+=dt;
++            constexpr float at[]={.18f,.48f,.86f};
++            if(lab_.checkStep<3 && lab_.viewAge>=at[lab_.checkStep]){
++                const float ratio=inv.try_call<float>(N::VEHICLE::GET_VEHICLE_DOOR_ANGLE_RATIO,vehicle_,lid).value_or(-1.f);
++                const int damage=inv.try_call<int>(N::VEHICLE::IS_VEHICLE_DOOR_DAMAGED,vehicle_,lid).value_or(-1);
++                char buf[96];
++                std::snprintf(buf,sizeof(buf),"lid=%d check=%d ratio=%.3f damaged=%d",lid,lab_.checkStep,ratio,damage);
++                snap_.panelReading=buf;
++                if(lab_.checkStep<2 && ratio>=0 && ratio<.65f && damage==0){
++                    if(!lab_.checkStep)inv.invoke_void(N::VEHICLE::SET_VEHICLE_DOOR_OPEN,vehicle_,lid,false,true);
++                    else inv.invoke_void(N::VEHICLE::SET_VEHICLE_DOOR_CONTROL,vehicle_,lid,1,1.f);
++                }
++                ++lab_.checkStep;
++            }
 +        }
 +        snap_.labReady=true;snap_.labView=v;return;
 +    }
@@ -991,7 +1025,7 @@ index 2cdcfec..748cf19 100644
  void Sandbox::StartSpawn(const vise_host_api_v1* host, const std::string& rawName) noexcept {
      const std::string name = Trim(rawName);
      if (spawn_.phase != PendingSpawn::Phase::None) {
-@@ -1469,7 +1730,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
+@@ -1469,7 +1750,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
              orphan_.pos = spawn_.pos;
              orphan_.before = spawn_.before;
          }
@@ -1000,7 +1034,7 @@ index 2cdcfec..748cf19 100644
          return;
      }
      if (spawn_.pollSec < kSpawnPollSec) {
-@@ -1482,7 +1743,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
+@@ -1482,7 +1763,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
              return;
          }
          if (!AimSpawn(host)) {  // now, not at the request: the player moves while the model streams in
@@ -1009,7 +1043,7 @@ index 2cdcfec..748cf19 100644
              return;
          }
          if (!rage::mem::SnapshotVehiclePool(imageBase, spawn_.before)) {
-@@ -1497,6 +1758,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
+@@ -1497,6 +1778,7 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
              finish("Vehicle spawn rejected (status " + std::to_string(status) + ")");
              return;
          }
@@ -1017,7 +1051,7 @@ index 2cdcfec..748cf19 100644
          spawn_.phase = PendingSpawn::Phase::WaitPool;
          LogF(host, "spawn: create request for %s accepted by the engine", spawn_.name.c_str());
          snap_.status = "Spawning " + spawn_.name + "...";
-@@ -1526,17 +1788,27 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
+@@ -1526,17 +1808,27 @@ void Sandbox::StepSpawn(const vise_host_api_v1* host, uintptr_t imageBase, float
           Id(found), got.x, got.y, got.z, car.heading_rad(), spawn_.pos.x, spawn_.pos.y, spawn_.pos.z,
           std::hypot(got.x - spawn_.pos.x, got.y - spawn_.pos.y, got.z - spawn_.pos.z));
      (void)car.set_coords_and_heading(spawn_.pos, spawn_.headingRad, false, false, 0.0f);
@@ -1048,13 +1082,13 @@ index 2cdcfec..748cf19 100644
      }
      lastSpawned_ = found;
      for (const vise::NativeHandle old : spawned_.Add(found, ped_.valid() && seated_ ? vehicle_ : vise::NativeHandle{})) {
-@@ -1844,3 +2116,4 @@ void Sandbox::FinishTeleport(const vise_host_api_v1* host, float z, bool onWater
+@@ -1844,3 +2136,4 @@ void Sandbox::FinishTeleport(const vise_host_api_v1* host, float z, bool onWater
  }
  
  } // namespace vc
 +
 diff --git a/src/sandbox.h b/src/sandbox.h
-index ae67773..00d1532 100644
+index ae67773..115e8b3 100644
 --- a/src/sandbox.h
 +++ b/src/sandbox.h
 @@ -106,6 +106,7 @@ enum class SandboxCmd : uint8_t {
@@ -1065,30 +1099,33 @@ index ae67773..00d1532 100644
      RepairVehicle,
      WashVehicle,
      PaintVehicle,
-@@ -218,6 +219,9 @@ struct SandboxCommand {
+@@ -218,6 +219,10 @@ struct SandboxCommand {
  };
  
  struct SandboxSnapshot {
 +    bool labReady=false,labNight=true;
 +    int labView=0;
++    std::string panelReading;
 +    std::string labModel;
      bool playerValid = false;
      bool inVehicle = false;
      bool waypointActive = false;
-@@ -283,6 +287,27 @@ public:
+@@ -283,6 +288,29 @@ public:
                        vise::NativeHandle previous = {}) noexcept;
  
  private:
 +    // A failed spawn or a new pass must not recycle an earlier car's location.
 +    std::vector<vise::Vec3> labSites_;
 +    struct Inspection {
-+        bool active=false, night=true, firstPlaced=false, panels=false;
++        bool active=false, night=true, firstPlaced=false, panels=false, reversed=false;
 +        int minute=0, cam=0, view=0;
 +        vise::NativeHandle target{};
 +        vise::Vec3 pad{},origin{},direction{};
 +        vise::NativeHandle originalVehicle{};
 +        float heading=0;
 +        bool staged=false;
++        float viewAge=0;
++        int checkStep=0;
 +        float age=0;
 +    } lab_;
 +    vise::NativeHandle labOld_{},quietCar_{},returnCar_{};
@@ -1103,7 +1140,7 @@ index ae67773..00d1532 100644
      struct PendingSpawn {
          enum class Phase : uint8_t { None, WaitModel, WaitPool } phase = Phase::None;
          std::string name;
-@@ -376,10 +401,12 @@ private:
+@@ -376,10 +404,12 @@ private:
  
      SandboxToggles applied_{};
      vise::NativeHandle ped_{};

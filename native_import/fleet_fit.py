@@ -17,6 +17,10 @@ def screen(spec):
         cfg['popup']=True
         return cfg
     # Vitello derivatives fail the runtime vehicle lookup on the 55-car build.
+    # Coquette 2 has no boot joint. Avoid static trunks unless explicitly
+    # requested. Keep locked donors and popup selection authoritative.
+    if donor=='coquette2' and not cfg.get('allow_static_lid'):
+        cfg['donor']='carbonizzare'
     if donor=='vitello' or (donor=='banshee' and cfg.get('side_hinge')):
         cfg['donor']='tempesta'
     if donor=='vamos' and not cfg.get('classic_wheels'):cfg['donor']='penumbra'
@@ -45,6 +49,11 @@ def seating(detail,report,cfg):
         dx=-np.sign(seat[0])*24 if 180<abs(seat[0])<300 and dy else 0.
         h=clearance(roof,seat+[dx,dy,0]) if len(roof) else None
         dz=max(-55,min(0,h-(865 if dx else 820))) if h and 730<h<920 else 0
+        # Low sports cabins on this donor can place the hub at eye level.
+        # Leave taller cabins and manual offsets alone. Keep roof margin.
+        hub_height=anchors['steeringwheel'][2]-seat[2]
+        if cfg.get('donor')=='carbonizzare' and h and 930<h<980 and 490<hub_height<540:
+            dz=min(60.,h-880.,hub_height-435.)
         offsets[joint]=[float(dx),dy,float(dz)]
     cfg['offset_mm']=offsets
 

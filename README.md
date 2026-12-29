@@ -6,7 +6,7 @@ Build a 55-car garage on Windows using your own local installations. The importe
 
 ## Windows quick install
 
-[Download Fleet50-Windows-x64.zip](https://github.com/drafteruper/fh6-gta6-fleet/releases/download/v0.3.0-beta/Fleet50-Windows-x64.zip) from Releases. The green Code button downloads source without the two compiled tools.
+[Download Fleet50-Windows-x64.zip](https://github.com/drafteruper/fh6-gta6-fleet/releases/download/v0.3.1-beta/Fleet50-Windows-x64.zip) from Releases. The green Code button downloads source without the two compiled tools.
 
 1. Start with an existing, working **LarpCity** setup with ASI loading and a mods folder. This release targets Windows x64, the supported GTA6 gameconfig (1.0.2.1) and readable Steam FH6 car archives. Installing the games alone is insufficient. The runtime is not supplied.
 2. Exit the game. Back up your mods folder, saves and `%LOCALAPPDATA%\ViceSuite\VImenu`. Allow 20 GiB of local workspace plus roughly 90 GiB or more for rebuilding archives on the LarpCity drive.
@@ -54,7 +54,7 @@ Start LarpCity normally and load into free roam. Press **backslash (\\)** to ope
 
 ### Fleet Lab (experimental)
 
-In free roam, press **]** to start a separate airborne inspection session. Follow the on-screen controls and press **]** to exit. Use a separate test save. Long sessions can leave vehicles loaded. Restart the game if performance drops.
+In free roam, press **F6** to start a separate airborne inspection session. Follow the on-screen controls and press **F6** to exit. F6 replaces the right bracket key, which raises mouse sensitivity in LarpCity. Use a separate test save. Long sessions can leave vehicles loaded. Restart the game if performance drops.
 
 ## Car list
 
@@ -103,4 +103,4 @@ Uses [Vice City Studio](https://github.com/DVS-code/Vice-City-Studio) and its bu
 
 ## Release sources
 
-The Windows ZIP contains the importer sources plus two compiled tools. VImenu is built from [this revision](https://github.com/PEVsufferer/VImenu/tree/4f437aac41410edbe94366ac04524a43cccafa45) with garage.patch. Apply tests.patch for the matching test suite. vicerpf uses [this Studio revision](https://github.com/DVS-code/Vice-City-Studio/tree/4547f6f9949770db4bb69e2ff402519cf293ab48) with addon.patch. See fleet.py for exact build commands, runtime.py for dependency hashes and the ZIP licenses folder for notices. Build tools are compiled locally for release. The verified Studio installer is read as an archive for its command-line converter, loader and public name index.
+The Windows ZIP contains the importer sources plus two compiled tools. VImenu is built from [this revision](https://github.com/PEVsufferer/VImenu/tree/4f437aac41410edbe94366ac04524a43cccafa45) with garage.patch. The matching tests are included in garage.patch. Skip the legacy tests.patch. vicerpf uses [this Studio revision](https://github.com/DVS-code/Vice-City-Studio/tree/4547f6f9949770db4bb69e2ff402519cf293ab48) with addon.patch. See fleet.py for exact build commands, runtime.py for dependency hashes and the ZIP licenses folder for notices. Build tools are compiled locally for release. The verified Studio installer is read as an archive for its command-line converter, loader and public name index.
